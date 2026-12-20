@@ -96,9 +96,9 @@
             50% { box-shadow: 0 0 20px 5px rgba(251, 191, 36, 0.9); }
         }
         .unlockable-glow { animation: pulseGlow 1.6s infinite; }
-
-        /* 실루엣 잠금 필터 */
-        .dino-silhouette svg { filter: brightness(0) opacity(0.84); }
+        /* 실루엣 잠금 필터 (SVG 및 외부 PNG 이미지 공통 적용) */
+        .dino-silhouette svg,
+        .dino-silhouette img { filter: brightness(0) opacity(0.75); }
 
         /* 3D 카드 플립 연출 */
         .flip-scene { perspective: 1200px; }
@@ -117,24 +117,38 @@
             -webkit-backface-visibility: hidden;
         }
         .flip-back { transform: rotateY(180deg); }
-
         @keyframes flashBurst {
             0% { opacity: 0; transform: scale(0.4); }
-            45% { opacity: 0.95; transform: scale(1.4); }
-            100% { opacity: 0; transform: scale(2.1); }
+            45% { opacity: 1; transform: scale(1.25); }
+            100% { opacity: 0; transform: scale(1.8); }
         }
         .animate-flash-burst { animation: flashBurst 0.85s ease-out forwards; }
-
-        /* 4등급 화려한 카드 프레임 */
-        .tier-normal { background: linear-gradient(135deg, #94A3B8, #34D399, #CBD5E1); }
-        .tier-rare   { background: linear-gradient(135deg, #2563EB, #38BDF8, #818CF8, #22D3EE); }
-        .tier-epic   { background: linear-gradient(135deg, #7C3AED, #EC4899, #A855F7, #6366F1); box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35); }
-        .tier-legend {
-            background: linear-gradient(135deg, #F59E0B, #FEF08A, #EC4899, #38BDF8, #F59E0B);
-            background-size: 200% 200%;
-            animation: auroraShift 3.5s ease infinite;
-            box-shadow: 0 4px 20px rgba(245, 158, 11, 0.55);
+        /* 4등급 따뜻한 동화책 파스텔 카드 프레임 */
+        .tier-normal {
+            background: linear-gradient(135deg, #D1FAE5, #E2E8F0, #A7F3D0);
+            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.14);
         }
+        .tier-rare {
+            background: linear-gradient(135deg, #7DD3FC, #BAE6FD, #93C5FD, #67E8F9);
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28);
+        }
+        .tier-epic {
+            background: linear-gradient(135deg, #C4B5FD, #F9A8D4, #A78BFA, #FBCFE8);
+            background-size: 180% 180%;
+            animation: auroraShift 5s ease infinite;
+            box-shadow: 0 4px 16px rgba(168, 85, 247, 0.28);
+        }
+        .tier-legend {
+            background: linear-gradient(135deg, #FBBF24, #FEF08A, #F9A8D4, #7DD3FC, #F59E0B);
+            background-size: 220% 220%;
+            animation: auroraShift 3.2s ease infinite;
+            box-shadow: 0 5px 22px rgba(245, 158, 11, 0.45);
+        }
+        .card-bg-normal { background: linear-gradient(180deg, #FFFDF9 0%, #F4FBF7 100%); }
+        .card-bg-rare   { background: linear-gradient(180deg, #F5FAFF 0%, #EBF6FF 100%); }
+        .card-bg-epic   { background: linear-gradient(180deg, #FCF7FF 0%, #FDF2F8 100%); }
+        .card-bg-legend { background: linear-gradient(180deg, #FFFDF2 0%, #FEF6D8 100%); }
+
         @keyframes auroraShift {
             0% { background-position: 0% 50%; }
             50% { background-position: 100% 50%; }
@@ -997,6 +1011,20 @@
                 </div>
                 <div id="apiTestResult" class="text-xs font-bold p-3 rounded-xl bg-slate-50 border border-slate-200 hidden"></div>
 
+                <!-- 🖼️ 전설 공룡 일러스트(10종) 연결 상태 체크 -->
+                <div class="pt-4 border-t-2 border-slate-100 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-bold text-sm text-slate-700">🖼️ 전설 공룡 일러스트(10종) 연결 상태</div>
+                        <button onclick="checkLegendImagesStatus()" class="btn-bounce px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs border border-amber-300">
+                            🔄 상태 새로고침
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-bold">
+                        GitHub 저장소에 <code>images/legend_01.png</code> ~ <code>legend_10.png</code>를 올리면 자동으로 고화질 일러스트가 적용됩니다. (미등록 시 동화풍 기본 SVG 표시)
+                    </p>
+                    <div id="legendStatusGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto bg-slate-50 p-2 rounded-xl border border-slate-200 text-[11px] font-bold"></div>
+                </div>
+
                 <!-- 💾 학습 데이터 백업 & 복원 -->
                 <div class="pt-4 border-t-2 border-slate-100 space-y-2">
                     <div class="font-bold text-sm text-slate-700">💾 학습 데이터 백업 & 복원 (100종 도감·별·화석)</div>
@@ -1053,17 +1081,18 @@
 
     <script>
         // =====================================================================
-        // 0. Safe Storage 래퍼 (안드로이드 content:// 로컬 저장 차단 대비)
+        // 0. 안전 저장소 (안드로이드 로컬 파일 content:// localStorage 제한 대비)
         // =====================================================================
         const memoryStorageFallback = {};
         const safeStorage = {
             get(key) {
                 try {
                     const v = window.localStorage.getItem(key);
-                    return v !== null ? v : (memoryStorageFallback[key] ?? null);
-                } catch (e) {
-                    return memoryStorageFallback[key] ?? null;
-                }
+                    if (v !== null) return v;
+                } catch (e) {}
+                return Object.prototype.hasOwnProperty.call(memoryStorageFallback, key)
+                    ? memoryStorageFallback[key]
+                    : null;
             },
             set(key, val) {
                 memoryStorageFallback[key] = String(val);
@@ -1076,332 +1105,476 @@
         };
 
         // =====================================================================
-        // 1. 100종 공룡 & 고생물 대도감 데이터 (일반40 / 희귀30 / 영웅20 / 전설10)
+        // 1. 100종 공룡 & 고생물 대도감 데이터 (동화풍 무테 SVG 90종 + 전설 PNG 하이브리드 10종)
         // =====================================================================
         const ELEMENT_STYLES = {
-            fire:      { label: '불',   icon: '🔥', grad: 'from-red-500 via-orange-500 to-amber-400',   bg: 'bg-orange-100', text: 'text-orange-700', aura: '#FCA5A5' },
-            water:     { label: '물',   icon: '💧', grad: 'from-blue-600 via-sky-500 to-cyan-400',      bg: 'bg-sky-100',    text: 'text-sky-700',    aura: '#7DD3FC' },
-            lightning: { label: '번개', icon: '⚡', grad: 'from-amber-400 via-yellow-400 to-lime-300',  bg: 'bg-yellow-100', text: 'text-amber-700',  aura: '#FDE047' },
-            wind:      { label: '바람', icon: '🌪️', grad: 'from-teal-500 via-emerald-400 to-cyan-300', bg: 'bg-teal-100',   text: 'text-teal-700',   aura: '#5EEAD4' },
-            grass:     { label: '풀',   icon: '🌿', grad: 'from-green-600 via-emerald-500 to-lime-400', bg: 'bg-emerald-100',text: 'text-emerald-700',aura: '#86EFAC' },
-            earth:     { label: '땅',   icon: '🪨', grad: 'from-amber-700 via-orange-600 to-yellow-600',bg: 'bg-amber-100',  text: 'text-amber-800',  aura: '#FDBA74' }
+            fire:      { label: '불',   icon: '🔥', grad: 'from-rose-400 via-orange-300 to-amber-300',   bg: 'bg-orange-100',  text: 'text-orange-700',  aura: '#FED7AA' },
+            water:     { label: '물',   icon: '💧', grad: 'from-sky-400 via-cyan-300 to-blue-300',       bg: 'bg-sky-100',     text: 'text-sky-700',     aura: '#BAE6FD' },
+            lightning: { label: '번개', icon: '⚡', grad: 'from-amber-300 via-yellow-300 to-lime-200',   bg: 'bg-yellow-100',  text: 'text-amber-700',   aura: '#FEF08A' },
+            wind:      { label: '바람', icon: '🌪️', grad: 'from-teal-300 via-emerald-300 to-cyan-200',  bg: 'bg-teal-100',    text: 'text-teal-700',    aura: '#CCFBF1' },
+            grass:     { label: '풀',   icon: '🌿', grad: 'from-emerald-400 via-green-300 to-lime-300',  bg: 'bg-emerald-100', text: 'text-emerald-700', aura: '#BBF7D0' },
+            earth:     { label: '땅',   icon: '🪨', grad: 'from-amber-400 via-orange-300 to-stone-300',  bg: 'bg-amber-100',   text: 'text-amber-800',   aura: '#FDE68A' }
         };
 
         const TIER_STYLES = {
-            normal: { label: '일반', badge: '⭐ 일반', cls: 'tier-normal', badgeBg: 'bg-emerald-100 text-emerald-800' },
-            rare:   { label: '희귀', badge: '💎 희귀', cls: 'tier-rare',   badgeBg: 'bg-sky-100 text-sky-800' },
-            epic:   { label: '영웅', badge: '🔥 영웅', cls: 'tier-epic',   badgeBg: 'bg-purple-100 text-purple-800' },
-            legend: { label: '전설', badge: '👑 전설', cls: 'tier-legend', badgeBg: 'bg-amber-200 text-amber-900' }
+            normal: { label: '일반', badge: '⭐ 일반', cls: 'tier-normal', cardBg: 'card-bg-normal', badgeBg: 'bg-emerald-100 text-emerald-800' },
+            rare:   { label: '희귀', badge: '💎 희귀', cls: 'tier-rare',   cardBg: 'card-bg-rare',   badgeBg: 'bg-sky-100 text-sky-800' },
+            epic:   { label: '영웅', badge: '🔥 영웅', cls: 'tier-epic',   cardBg: 'card-bg-epic',   badgeBg: 'bg-purple-100 text-purple-800' },
+            legend: { label: '전설', badge: '👑 전설', cls: 'tier-legend', cardBg: 'card-bg-legend', badgeBg: 'bg-amber-200 text-amber-900' }
         };
 
-        // [name, tier, el, shape, size, diet, trait] -> 100종 정확히 정의
+        // 16가지 동화풍 체형: tyranno, brachio, tricera, stego, parasaura, ptero, ankylo, spino, marine, raptor, pachy, carno, therizino, dimetro, oviraptor, baby
+        // [name, tier, el, shape, size, diet, trait, imagePath(optional)] -> 100종
         const RAW_DINOS_100 = [
             // === 일반 40종 ===
-            ['콤프소그나투스','normal','wind','raptor','1m','육식','강아지만큼 작고 가벼워서 숲속을 쌩쌩 달려!'],
+            ['콤프소그나투스','normal','wind','baby','1m','육식','강아지만큼 작고 가벼워서 숲속을 쌩쌩 달려!'],
             ['갈리미무스','normal','wind','raptor','6m','잡식','타조처럼 긴 다리로 달리기 경주 1등을 차지해!'],
-            ['프로토케라톱스','normal','lightning','ceratops','2m','초식','귀여운 목 방패를 가진 씩씩한 아기 뿔공룡이야!'],
-            ['마이아사우라','normal','grass','ornitho','9m','초식','아기 공룡들을 다정하게 돌보는 착한 엄마 공룡이야!'],
-            ['이구아노돈','normal','grass','ornitho','9m','초식','엄지손가락에 뾰족한 뿔이 있어서 최고라고 인사해!'],
-            ['파라사우롤로푸스','normal','grass','ornitho','10m','초식','머리의 긴 볏으로 나팔처럼 멋진 소리를 내!'],
-            ['오비랩터','normal','wind','raptor','2m','잡식','알을 소중히 품어주는 멋진 깃털 공룡이야!'],
+            ['프로토케라톱스','normal','lightning','tricera','2m','초식','귀여운 목 방패를 가진 씩씩한 아기 뿔공룡이야!'],
+            ['마이아사우라','normal','grass','parasaura','9m','초식','아기 공룡들을 다정하게 돌보는 착한 엄마 공룡이야!'],
+            ['이구아노돈','normal','grass','parasaura','9m','초식','엄지손가락에 뾰족한 뿔이 있어서 최고라고 인사해!'],
+            ['파라사우롤로푸스','normal','grass','parasaura','10m','초식','머리의 긴 볏으로 나팔처럼 멋진 소리를 내!'],
+            ['오비랩터','normal','wind','oviraptor','2m','잡식','알을 소중히 품어주는 멋진 깃털 공룡이야!'],
             ['바리오닉스','normal','water','spino','9m','육식(물고기)','강가에서 커다란 앞발톱으로 물고기를 척척 잡아!'],
-            ['코리토사우루스','normal','grass','ornitho','9m','초식','머리에 멋진 헬멧 모양 볏을 쓰고 있어!'],
-            ['에드몬토사우루스','normal','grass','ornitho','12m','초식','오리 부리 같은 입으로 맛있는 나뭇잎을 먹어!'],
-            ['람베오사우루스','normal','grass','ornitho','9m','초식','도끼 모양의 신기한 머리 볏을 가졌어!'],
-            ['모놀로포사우루스','normal','fire','theropod','5m','육식','콧등에 길고 멋진 볏 하나가 솟아 있어!'],
+            ['코리토사우루스','normal','grass','parasaura','9m','초식','머리에 멋진 헬멧 모양 볏을 쓰고 있어!'],
+            ['에드몬토사우루스','normal','grass','parasaura','12m','초식','오리 부리 같은 입으로 맛있는 나뭇잎을 먹어!'],
+            ['람베오사우루스','normal','grass','parasaura','9m','초식','도끼 모양의 신기한 머리 볏을 가졌어!'],
+            ['모놀로포사우루스','normal','fire','carno','5m','육식','콧등에 길고 멋진 볏 하나가 솟아 있어!'],
             ['트로오돈','normal','lightning','raptor','2.4m','잡식','커다란 눈과 아주 똑똑한 두뇌를 가진 천재 공룡이야!'],
             ['람포린쿠스','normal','wind','ptero','날개 1.8m','육식(물고기)','긴 꼬리 끝에 마름모 모양 키가 달린 익룡이야!'],
             ['디모르포돈','normal','wind','ptero','날개 1.4m','육식','커다란 부리로 바다 위를 낮게 날아다녀!'],
             ['타페자라','normal','wind','ptero','날개 3.5m','잡식','알록달록하고 커다란 머리 볏이 정말 화려해!'],
             ['이크티오사우루스','normal','water','marine','3m','육식','돌고래처럼 바닷속을 빠르게 헤엄치는 물고기 도마뱀이야!'],
-            ['카마라사우루스','normal','grass','sauropod','18m','초식','둥글고 튼튼한 머리를 가진 다정한 긴목 공룡이야!'],
+            ['카마라사우루스','normal','grass','brachio','18m','초식','둥글고 튼튼한 머리를 가진 다정한 긴목 공룡이야!'],
             ['투오지앙고사우루스','normal','earth','stego','7m','초식','등에 뾰족한 삼각형 골판이 멋지게 줄지어 있어!'],
             ['렉소비사우루스','normal','earth','stego','5m','초식','어깨 옆에 길고 멋진 방어 가시가 뻗어 있어!'],
             ['우에로사우루스','normal','earth','stego','7m','초식','넓고 네모난 등판으로 햇빛을 듬뿍 받아!'],
             ['노도사우루스','normal','earth','ankylo','5m','초식','단단한 등딱지로 몸을 꽁꽁 지키는 갑옷 공룡이야!'],
             ['사우로펠타','normal','earth','ankylo','5.2m','초식','목 옆에 뾰족한 가시가 돋은 튼튼한 방패 공룡이야!'],
             ['가스토니아','normal','earth','ankylo','4.6m','초식','온몸에 뾰족한 가시가 가득해 아무도 못 건드려!'],
-            ['토로사우루스','normal','lightning','ceratops','8m','초식','모든 뿔공룡 중에서 가장 거대한 목 방패를 가졌어!'],
-            ['카스모사우루스','normal','lightning','ceratops','5m','초식','네모나고 멋진 방패 장식이 매력적인 뿔공룡이야!'],
-            ['펜타케라톱스','normal','lightning','ceratops','7m','초식','얼굴에 다섯 개의 뿔이 솟아 있는 것처럼 보여!'],
-            ['시노케라톱스','normal','lightning','ceratops','6m','초식','코 위의 큰 뿔과 둥근 방패가 정말 씩씩해!'],
-            ['나수토케라톱스','normal','lightning','ceratops','4.5m','초식','황소처럼 앞으로 굽은 멋진 뿔 두 개를 가졌어!'],
-            ['친타오사우루스','normal','grass','ornitho','8m','초식','이마에 유니콘처럼 뾰족한 볏이 솟아 있어!'],
-            ['사우롤로푸스','normal','grass','ornitho','12m','초식','머리 뒤로 쭉 뻗은 볏으로 친구들을 불러!'],
-            ['무타부라사우루스','normal','grass','ornitho','8m','초식','코 위의 볼록한 혹으로 우렁찬 소리를 내!'],
-            ['히프실로포돈','normal','wind','ornitho','2m','초식','사슴처럼 가볍고 빠르게 숲속을 뛰어다녀!'],
-            ['드리오사우루스','normal','wind','ornitho','3.5m','초식','긴 꼬리로 균형을 잡으며 쌩쌩 달리는 친구야!'],
-            ['헤레라사우루스','normal','fire','theropod','4m','육식','아주 먼 옛날 공룡 시대를 연 용감한 첫 사냥꾼이야!'],
+            ['토로사우루스','normal','lightning','tricera','8m','초식','모든 뿔공룡 중에서 가장 거대한 목 방패를 가졌어!'],
+            ['카스모사우루스','normal','lightning','tricera','5m','초식','네모나고 멋진 방패 장식이 매력적인 뿔공룡이야!'],
+            ['펜타케라톱스','normal','lightning','tricera','7m','초식','얼굴에 다섯 개의 뿔이 솟아 있는 것처럼 보여!'],
+            ['시노케라톱스','normal','lightning','tricera','6m','초식','코 위의 큰 뿔과 둥근 방패가 정말 씩씩해!'],
+            ['나수토케라톱스','normal','lightning','tricera','4.5m','초식','황소처럼 앞으로 굽은 멋진 뿔 두 개를 가졌어!'],
+            ['친타오사우루스','normal','grass','parasaura','8m','초식','이마에 유니콘처럼 뾰족한 볏이 솟아 있어!'],
+            ['사우롤로푸스','normal','grass','parasaura','12m','초식','머리 뒤로 쭉 뻗은 볏으로 친구들을 불러!'],
+            ['무타부라사우루스','normal','grass','pachy','8m','초식','코 위의 볼록한 혹으로 우렁찬 소리를 내!'],
+            ['히프실로포돈','normal','wind','baby','2m','초식','사슴처럼 가볍고 빠르게 숲속을 뛰어다녀!'],
+            ['드리오사우루스','normal','wind','oviraptor','3.5m','초식','긴 꼬리로 균형을 잡으며 쌩쌩 달리는 친구야!'],
+            ['헤레라사우루스','normal','fire','tyranno','4m','육식','아주 먼 옛날 공룡 시대를 연 용감한 첫 사냥꾼이야!'],
             ['코엘로피시스','normal','wind','raptor','3m','육식','날렵하고 가벼운 몸으로 무리 지어 달려!'],
-            ['플라테오사우루스','normal','grass','sauropod','8m','초식','두 발과 네 발을 모두 써서 높은 나뭇잎을 먹어!'],
-            ['스트루티오미무스','normal','wind','raptor','4m','잡식','타조와 똑 닮은 빠른 발의 달리기 선수야!'],
-            ['아벨리사우루스','normal','fire','theropod','7m','육식','짧고 튼튼한 주둥이를 가진 남쪽 땅의 사냥꾼이야!'],
-            ['마준가사우루스','normal','fire','theropod','7m','육식','이마 가운데 작은 뿔 하나가 솟은 개성파 공룡이야!'],
+            ['플라테오사우루스','normal','grass','brachio','8m','초식','두 발과 네 발을 모두 써서 높은 나뭇잎을 먹어!'],
+            ['스트루티오미무스','normal','wind','oviraptor','4m','잡식','타조와 똑 닮은 빠른 발의 달리기 선수야!'],
+            ['아벨리사우루스','normal','fire','carno','7m','육식','짧고 튼튼한 주둥이를 가진 남쪽 땅의 사냥꾼이야!'],
+            ['마준가사우루스','normal','fire','carno','7m','육식','이마 가운데 작은 뿔 하나가 솟은 개성파 공룡이야!'],
 
             // === 희귀 30종 ===
-            ['트리케라톱스','rare','lightning','ceratops','9m','초식','머리에 뿔이 세 개나 있어서 친구들을 든든하게 지켜줘!'],
+            ['트리케라톱스','rare','lightning','tricera','9m','초식','머리에 뿔이 세 개나 있어서 친구들을 든든하게 지켜줘!'],
             ['스테고사우루스','rare','earth','stego','9m','초식','등에 반짝이는 골판과 꼬리 가시가 정말 멋져!'],
-            ['브라키오사우루스','rare','grass','sauropod','25m','초식','아주 긴 목으로 높은 나무 위의 잎사귀를 먹는 거인이야!'],
+            ['브라키오사우루스','rare','grass','brachio','25m','초식','아주 긴 목으로 높은 나무 위의 잎사귀를 먹는 거인이야!'],
             ['안킬로사우루스','rare','earth','ankylo','8m','초식','단단한 갑옷과 꼬리 끝 곤봉으로 무장한 방어 대장이야!'],
             ['벨로시랩터','rare','wind','raptor','2m','육식','아주 똑똑하고 번개처럼 빠르게 달리는 영리한 사냥꾼이야!'],
             ['프테라노돈','rare','wind','ptero','날개 7m','육식(물고기)','넓은 날개를 펴고 하늘 높이 날아오르는 탐험가야!'],
-            ['카르노타우루스','rare','wind','theropod','8m','육식','눈 위에 멋진 황소 뿔 두 개가 있고 폭풍처럼 달려!'],
-            ['파키케팔로사우루스','rare','earth','ornitho','4.5m','잡식','헬멧처럼 단단하고 동그란 머리로 박치기를 잘해!'],
-            ['알로사우루스','rare','fire','theropod','10m','육식','쥐라기 시대를 호령한 용감하고 뜨거운 사냥꾼이야!'],
+            ['카르노타우루스','rare','wind','carno','8m','육식','눈 위에 멋진 황소 뿔 두 개가 있고 폭풍처럼 달려!'],
+            ['파키케팔로사우루스','rare','earth','pachy','4.5m','잡식','헬멧처럼 단단하고 동그란 머리로 박치기를 잘해!'],
+            ['알로사우루스','rare','fire','tyranno','10m','육식','쥐라기 시대를 호령한 용감하고 뜨거운 사냥꾼이야!'],
             ['플레시오사우루스','rare','water','marine','5m','육식(물고기)','긴 목과 네 개의 지느러미로 바닷속을 우아하게 헤엄쳐!'],
-            ['디플로도쿠스','rare','grass','sauropod','27m','초식','채찍처럼 아주 긴 꼬리를 가진 날씬한 긴목 공룡이야!'],
+            ['디플로도쿠스','rare','grass','brachio','27m','초식','채찍처럼 아주 긴 꼬리를 가진 날씬한 긴목 공룡이야!'],
             ['데이노니쿠스','rare','wind','raptor','3.4m','육식','뒷발의 무시무시한 낫 발톱을 가진 날렵한 공룡이야!'],
-            ['딜로포사우루스','rare','fire','theropod','6m','육식','머리에 나란히 솟은 두 개의 볏이 아주 멋져!'],
+            ['딜로포사우루스','rare','fire','carno','6m','육식','머리에 나란히 솟은 두 개의 볏이 아주 멋져!'],
             ['수코미무스','rare','water','spino','11m','육식(물고기)','악어처럼 긴 주둥이로 강가의 물고기를 잡아!'],
-            ['케라토사우루스','rare','fire','theropod','6.5m','육식','코 위에 뿔이 솟아 있는 멋쟁이 육식 공룡이야!'],
+            ['케라토사우루스','rare','fire','carno','6.5m','육식','코 위에 뿔이 솟아 있는 멋쟁이 육식 공룡이야!'],
             ['켄트로사우루스','rare','earth','stego','5m','초식','등과 꼬리에 날카로운 가시가 빽빽하게 돋아 있어!'],
-            ['스티라코사우루스','rare','lightning','ceratops','5.5m','초식','왕관처럼 화려한 뿔이 목 방패에 빙 둘러져 있어!'],
+            ['스티라코사우루스','rare','lightning','tricera','5.5m','초식','왕관처럼 화려한 뿔이 목 방패에 빙 둘러져 있어!'],
             ['유오플로케팔루스','rare','earth','ankylo','6m','초식','눈꺼풀까지 단단한 갑옷으로 덮인 철벽 공룡이야!'],
-            ['파키리노사우루스','rare','lightning','ceratops','7m','초식','뿔 대신 코 위에 크고 단단한 방패 혹이 있어!'],
-            ['알베르토사우루스','rare','fire','theropod','9m','육식','티라노의 사촌으로 가볍고 빠르게 달리는 사냥꾼이야!'],
-            ['디메트로돈','rare','fire','spino','3.5m','육식','등에 커다란 부채 모양 돛을 달고 체온을 조절해!'],
+            ['파키리노사우루스','rare','lightning','tricera','7m','초식','뿔 대신 코 위에 크고 단단한 방패 혹이 있어!'],
+            ['알베르토사우루스','rare','fire','tyranno','9m','육식','티라노의 사촌으로 가볍고 빠르게 달리는 사냥꾼이야!'],
+            ['디메트로돈','rare','fire','dimetro','3.5m','육식','등에 커다란 부채 모양 돛을 달고 체온을 조절해!'],
             ['엘라스모사우루스','rare','water','marine','14m','육식(물고기)','목 길이가 몸의 절반이나 되는 신비한 바다 공룡이야!'],
-            ['신랍터','rare','wind','theropod','7.6m','육식','동양의 숲속을 누비던 날렵하고 빠른 사냥꾼이야!'],
-            ['고르고사우루스','rare','fire','theropod','9m','육식','강력한 턱과 빠른 발을 가진 용맹한 공룡이야!'],
-            ['다스플레토사우루스','rare','fire','theropod','9m','육식','무시무시한 힘을 자랑하는 티라노의 가까운 친척이야!'],
-            ['양추아노사우루스','rare','fire','theropod','10m','육식','크고 멋진 콧등 무늬를 가진 아시아의 사냥꾼이야!'],
-            ['크리올로포사우루스','rare','water','theropod','6.5m','육식','추운 남극에서 살던 멋진 왕관 볏 공룡이야!'],
-            ['메갈로사우루스','rare','earth','theropod','9m','육식','세상에 가장 먼저 이름을 알린 역사적인 공룡이야!'],
-            ['아파토사우루스','rare','grass','sauropod','22m','초식','천둥 같은 발소리를 내며 걷는 거대한 긴목 공룡이야!'],
-            ['마멘키사우루스','rare','grass','sauropod','25m','초식','세상에서 가장 긴 목을 하늘 높이 뻗는 공룡이야!'],
+            ['신랍터','rare','wind','raptor','7.6m','육식','동양의 숲속을 누비던 날렵하고 빠른 사냥꾼이야!'],
+            ['고르고사우루스','rare','fire','tyranno','9m','육식','강력한 턱과 빠른 발을 가진 용맹한 공룡이야!'],
+            ['다스플레토사우루스','rare','fire','tyranno','9m','육식','무시무시한 힘을 자랑하는 티라노의 가까운 친척이야!'],
+            ['양추아노사우루스','rare','fire','tyranno','10m','육식','크고 멋진 콧등 무늬를 가진 아시아의 사냥꾼이야!'],
+            ['크리올로포사우루스','rare','water','carno','6.5m','육식','추운 남극에서 살던 멋진 왕관 볏 공룡이야!'],
+            ['메갈로사우루스','rare','earth','tyranno','9m','육식','세상에 가장 먼저 이름을 알린 역사적인 공룡이야!'],
+            ['아파토사우루스','rare','grass','brachio','22m','초식','천둥 같은 발소리를 내며 걷는 거대한 긴목 공룡이야!'],
+            ['마멘키사우루스','rare','grass','brachio','25m','초식','세상에서 가장 긴 목을 하늘 높이 뻗는 공룡이야!'],
 
             // === 영웅 20종 ===
-            ['티라노사우루스','epic','fire','theropod','12m','육식','거대한 턱과 최강의 힘으로 백악기를 호령하는 공룡의 왕이야!'],
+            ['티라노사우루스','epic','fire','tyranno','12m','육식','거대한 턱과 최강의 힘으로 백악기를 호령하는 공룡의 왕이야!'],
             ['스피노사우루스','epic','water','spino','15m','육식(물고기)','거대한 부채 모양 돛을 세우고 물과 땅을 모두 지배해!'],
             ['모사사우루스','epic','water','marine','15m','육식','깊은 바다를 지배하는 거대하고 강력한 바다의 제왕이야!'],
-            ['기가노토사우루스','epic','fire','theropod','13m','육식','티라노와 맞먹는 엄청난 덩치와 불꽃 같은 힘을 가졌어!'],
+            ['기가노토사우루스','epic','fire','tyranno','13m','육식','티라노와 맞먹는 엄청난 덩치와 불꽃 같은 힘을 가졌어!'],
             ['케찰코아틀루스','epic','wind','ptero','날개 11m','육식','비행기만큼 거대한 날개로 구름 위를 나는 하늘의 왕이야!'],
-            ['테리지노사우루스','epic','grass','raptor','10m','초식','길이가 1미터나 되는 거대한 앞발톱을 가진 신비한 공룡이야!'],
-            ['아르젠티노사우루스','epic','grass','sauropod','35m','초식','지구 역사상 가장 거대하고 웅장한 초식 공룡이야!'],
-            ['타르보사우루스','epic','fire','theropod','12m','육식','아시아의 티라노라 불리는 용감하고 강력한 제왕이야!'],
-            ['아크로칸토사우루스','epic','fire','spino','11.5m','육식','등줄기를 따라 솟은 높은 돛이 카리스마 넘쳐!'],
-            ['카르카로돈토사우루스','epic','fire','theropod','13m','육식','상어처럼 날카로운 이빨을 가진 거대한 사냥꾼이야!'],
+            ['테리지노사우루스','epic','grass','therizino','10m','초식','길이가 1미터나 되는 거대한 앞발톱을 가진 신비한 공룡이야!'],
+            ['아르젠티노사우루스','epic','grass','brachio','35m','초식','지구 역사상 가장 거대하고 웅장한 초식 공룡이야!'],
+            ['타르보사우루스','epic','fire','tyranno','12m','육식','아시아의 티라노라 불리는 용감하고 강력한 제왕이야!'],
+            ['아크로칸토사우루스','epic','fire','dimetro','11.5m','육식','등줄기를 따라 솟은 높은 돛이 카리스마 넘쳐!'],
+            ['카르카로돈토사우루스','epic','fire','tyranno','13m','육식','상어처럼 날카로운 이빨을 가진 거대한 사냥꾼이야!'],
             ['유타랩터','epic','lightning','raptor','7m','육식','번개처럼 빠른 스피드와 천재적인 두뇌를 가진 최강 랩터야!'],
             ['아트로시랩터','epic','fire','raptor','2m','육식','불꽃 같은 눈빛으로 목표를 절대 놓치지 않아!'],
-            ['피로랩터','epic','fire','raptor','2.5m','육식','붉은 깃털을 뽐내며 불길 속을 누비는 멋쟁이 랩터야!'],
+            ['피로랩터','epic','fire','oviraptor','2.5m','육식','붉은 깃털을 뽐내며 불길 속을 누비는 멋쟁이 랩터야!'],
             ['크로노사우루스','epic','water','marine','10m','육식','바닷속에서 가장 강력한 턱 힘을 가진 바다 괴수야!'],
             ['리오플레우로돈','epic','water','marine','7m','육식','네 개의 큰 지느러미로 번개처럼 돌진하는 바다 영웅이야!'],
             ['메갈로돈','epic','water','marine','18m','육식','고대 바다를 지배한 전설적인 거대 상어야!'],
             ['둔클레오스테우스','epic','earth','marine','9m','육식','단단한 뼈 갑옷 머리를 가진 고대 바다의 최강자야!'],
-            ['토르보사우루스','epic','earth','theropod','10m','육식','쥐라기 숲을 호령하던 묵직하고 강력한 사냥꾼이야!'],
-            ['드레드노투스','epic','earth','sauropod','26m','초식','아무것도 두려워하지 않는다는 뜻의 거대한 용각류야!'],
-            ['암피코엘리아스','epic','grass','sauropod','40m','초식','전설 속 거인처럼 하늘에 닿을 듯 거대한 공룡이야!'],
+            ['토르보사우루스','epic','earth','tyranno','10m','육식','쥐라기 숲을 호령하던 묵직하고 강력한 사냥꾼이야!'],
+            ['드레드노투스','epic','earth','brachio','26m','초식','아무것도 두려워하지 않는다는 뜻의 거대한 용각류야!'],
+            ['암피코엘리아스','epic','grass','brachio','40m','초식','전설 속 거인처럼 하늘에 닿을 듯 거대한 공룡이야!'],
 
-            // === 전설 10종 ===
-            ['황금 티라노 렉스','legend','fire','theropod','전설의 크기','태양 에너지','온몸이 눈부신 황금빛으로 빛나는 최고 등급의 공룡 왕이야!'],
-            ['크리스탈 트리케라','legend','lightning','ceratops','전설의 크기','번개 보석','세 개의 뿔이 다이아몬드처럼 반짝이며 지혜의 빛을 뿜어내!'],
-            ['우주 드래곤 스피노','legend','water','spino','은하수 크기','우주 별빛','별빛 오로라 돛을 펼치고 우주의 바다를 헤엄치는 전설의 수호자야!'],
-            ['썬더 킹 랩터','legend','lightning','raptor','전설의 크기','번개 에너지','번개보다 빠르게 달리며 황금 번개를 다루는 천재 랩터야!'],
-            ['오로라 브라키오','legend','grass','sauropod','하늘의 크기','오로라 이슬','밤하늘의 무지개 오로라를 목에 두른 신비로운 거인 공룡이야!'],
-            ['엠페러 안킬로','legend','earth','ankylo','전설의 크기','황금 보석','다이아몬드 갑옷과 황금 곤봉을 지닌 절대 무적의 황제야!'],
-            ['피닉스 케찰','legend','wind','ptero','구름의 크기','불사조 바람','황금 불꽃 날개를 펴고 태양까지 날아오르는 전설의 익룡이야!'],
-            ['어비스 모사사우루스','legend','water','marine','심해의 크기','심해 진주','깊은 바닷속 푸른 보석 빛을 품은 궁극의 바다 황제야!'],
-            ['볼케이노 기가노토','legend','fire','theropod','화산의 크기','용암 에너지','타오르는 화산의 뜨거운 힘을 품은 전설의 불꽃 제왕이야!'],
-            ['스타라이트 스테고','legend','earth','stego','별빛 크기','별사탕','등의 골판마다 반짝이는 별빛이 쏟아지는 환상의 공룡이야!']
+            // === 전설 10종 (#91 ~ #100: 별도 일러스트 PNG + 동화풍 전설 SVG 폴백) ===
+            ['황금 태양 티라노','legend','fire','tyranno','전설의 크기','태양 에너지','온몸이 눈부신 황금빛 태양으로 빛나는 최고 등급의 공룡 왕이야!','./images/legend_01.png'],
+            ['별빛 크리스탈 트리케라','legend','lightning','tricera','전설의 크기','번개 보석','세 개의 뿔이 별빛 다이아몬드처럼 반짝이며 지혜의 빛을 뿜어내!','./images/legend_02.png'],
+            ['심해 무지개 스피노','legend','water','spino','심해의 크기','무지개 진주','반짝이는 무지개 돛을 펼치고 신비한 바다를 지배하는 전설의 수호자야!','./images/legend_03.png'],
+            ['구름 왕관 브라키오','legend','grass','brachio','하늘의 크기','구름 이슬','포근한 구름 왕관을 쓰고 하늘 높이 별을 따주는 다정한 거인 공룡이야!','./images/legend_04.png'],
+            ['오로라 하늘 케찰코아틀루스','legend','wind','ptero','구름의 크기','오로라 바람','영롱한 오로라 날개를 펴고 밤하늘을 우아하게 나는 전설의 익룡이야!','./images/legend_05.png'],
+            ['보석 갑옷 안킬로','legend','earth','ankylo','전설의 크기','황금 보석','찬란한 보석 갑옷과 황금 곤봉을 지닌 절대 무적의 수호 황제야!','./images/legend_06.png'],
+            ['은하수 모사사우루스','legend','water','marine','은하수 크기','우주 별빛','밤하늘의 은하수를 품고 별빛 바다를 헤엄치는 환상의 바다 제왕이야!','./images/legend_07.png'],
+            ['해바라기 왕 스테고','legend','grass','stego','별빛 크기','햇살 이슬','등의 골판마다 황금 해바라기 꽃잎처럼 따뜻한 햇살이 피어나!','./images/legend_08.png'],
+            ['번개 깃털 유타랍토르','legend','lightning','raptor','전설의 크기','번개 에너지','황금 번개 깃털을 휘날리며 빛보다 빠르게 달리는 천재 랩터야!','./images/legend_09.png'],
+            ['우주 드래곤 기가노토','legend','fire','tyranno','우주의 크기','별빛 불꽃','은하계의 뜨거운 별빛 에너지를 품은 궁극의 우주 드래곤 제왕이야!','./images/legend_10.png']
         ];
 
-        // 100종 공룡 객체 생성 (공룡별 고유 2톤 컬러 팔레트 자동 생성)
-        const EL_HUES = { fire: [0, 28], water: [195, 228], lightning: [40, 56], wind: [158, 185], grass: [95, 145], earth: [22, 42] };
+        // 따뜻한 동화책 파스텔 팔레트 (주색, 배/포인트색, 무늬/보조색)
+        const PASTEL_PALETTES = {
+            fire: [
+                ['#F28B7D', '#FFE4D6', '#E06D5D'],
+                ['#F6A67E', '#FFF0DB', '#DE8357'],
+                ['#F299A9', '#FFE4EC', '#D97287'],
+                ['#EFA36C', '#FFF3D6', '#D67F45']
+            ],
+            water: [
+                ['#7BC0E3', '#DFF3FC', '#549EC5'],
+                ['#6EC8C8', '#DCF7F5', '#4BA8A8'],
+                ['#8AB6F0', '#E3EEFD', '#6493D4'],
+                ['#7BD3C7', '#E2FAF6', '#56B3A7']
+            ],
+            lightning: [
+                ['#F5C969', '#FFF5D6', '#D9A741'],
+                ['#F7B977', '#FFF0D9', '#DB9650'],
+                ['#EBD175', '#FFF9DB', '#C9AD4B'],
+                ['#F5B084', '#FFEBD9', '#D68B5C']
+            ],
+            wind: [
+                ['#7FD1B9', '#E0F7EF', '#58B096'],
+                ['#94D2BD', '#E6F8F1', '#69B09A'],
+                ['#8CC5E8', '#E3F3FC', '#63A0C7'],
+                ['#A5D6A7', '#EBF7EC', '#7CB57F']
+            ],
+            grass: [
+                ['#8BC48A', '#E5F5E0', '#67A366'],
+                ['#A2C97E', '#EEF7DE', '#7DA859'],
+                ['#7ABFA0', '#E1F5EC', '#559E7D'],
+                ['#B3CC82', '#F4F9E3', '#8EA85B']
+            ],
+            earth: [
+                ['#D8A984', '#F9EBDD', '#B88660'],
+                ['#C9B38C', '#F7F1E1', '#A68E67'],
+                ['#DFB47B', '#FCF0DB', '#BD8F55'],
+                ['#C6A79B', '#F5EAE6', '#A18174']
+            ]
+        };
+
+        const LEGEND_PALETTES = [
+            ['#F6B94D', '#FFF3C4', '#E58A2B'],
+            ['#7DD3FC', '#E8F7FF', '#4FA8E0'],
+            ['#67B7E8', '#FFE4F0', '#4A90C2'],
+            ['#88D4AB', '#FFF6D1', '#5BB585'],
+            ['#A78BFA', '#E0F2FE', '#7C62D9'],
+            ['#E8B968', '#FFF4D4', '#C48E3A'],
+            ['#6FA8DC', '#EDE9FE', '#4A7FB3'],
+            ['#F2C94C', '#E8F8E2', '#D4A12A'],
+            ['#F7C552', '#FFF9DB', '#D99B26'],
+            ['#EA7A8B', '#FFE8CC', '#C95467']
+        ];
+
         const DINOS = RAW_DINOS_100.map((row, idx) => {
-            const [name, tier, el, shape, size, diet, desc] = row;
-            const [hMin, hMax] = EL_HUES[el];
-            const hue = Math.round(hMin + ((idx * 37) % Math.max(1, hMax - hMin + 1)));
+            const [name, tier, el, shape, size, diet, desc, imagePath] = row;
             let c1, c2, c3;
             if (tier === 'legend') {
-                const legPalettes = [
-                    ['#F59E0B','#FEF08A','#92400E'], ['#38BDF8','#E0F2FE','#0369A1'],
-                    ['#6D28D9','#F472B6','#3B0764'], ['#EAB308','#FEF9C3','#854D0E'],
-                    ['#10B981','#A7F3D0','#065F46'], ['#D97706','#FDE68A','#78350F'],
-                    ['#F97316','#FED7AA','#9A3412'], ['#0284C7','#BAE6FD','#0C4A6E'],
-                    ['#DC2626','#FCA5A5','#7F1D1D'], ['#8B5CF6','#DDD6FE','#4C1D95']
-                ];
-                [c1, c2, c3] = legPalettes[idx % legPalettes.length];
+                [c1, c2, c3] = LEGEND_PALETTES[(idx - 90 + 10) % LEGEND_PALETTES.length];
             } else {
-                const sat = tier === 'epic' ? 78 : (tier === 'rare' ? 70 : 62);
-                const light = tier === 'epic' ? 46 : (tier === 'rare' ? 50 : 54);
-                c1 = `hsl(${hue}, ${sat}%, ${light}%)`;
-                c2 = `hsl(${(hue + 22) % 360}, 85%, 82%)`;
-                c3 = `hsl(${hue}, ${sat}%, 26%)`;
+                const palList = PASTEL_PALETTES[el] || PASTEL_PALETTES.grass;
+                [c1, c2, c3] = palList[idx % palList.length];
             }
             return {
                 id: `dino_${idx + 1}`,
                 num: idx + 1,
                 name, tier, el, shape, size, diet, desc,
+                imagePath: imagePath || null,
                 c1, c2, c3,
-                variant: idx % 3 // 파츠 변형 (무늬/뿔/장식)
+                variant: idx % 3
             };
         });
 
         const BABY_DINO = {
-            id: 'baby', name: '아기 공룡 알', tier: 'normal', el: 'grass', shape: 'baby', c1: '#4ADE80', c2: '#FEF08A', c3: '#15803D', variant: 0
+            id: 'baby', name: '아기 공룡 알', tier: 'normal', el: 'grass', shape: 'baby', c1: '#8BC48A', c2: '#FFF6D6', c3: '#67A366', variant: 0, imagePath: null
         };
 
-        // 10가지 체형 + 파츠 변형 + 속성/등급 오라 인라인 SVG 렌더링
+        // 16가지 따뜻한 동화책 플랫 벡터(무테·파스텔·콩눈·볼터치·미소) SVG 렌더러
         function renderDinoSVG(dino) {
-            const c1 = dino.c1 || '#4ADE80';
-            const c2 = dino.c2 || '#FEF08A';
-            const c3 = dino.c3 || '#15803D';
+            const c1 = dino.c1 || '#8BC48A';
+            const c2 = dino.c2 || '#FFF6D6';
+            const c3 = dino.c3 || '#67A366';
             const elInfo = ELEMENT_STYLES[dino.el] || ELEMENT_STYLES.grass;
             const v = dino.variant || 0;
 
-            const auraSvg = `<circle cx="100" cy="88" r="62" fill="${elInfo.aura}" opacity="0.24"/>`;
+            // 부드러운 파스텔 배경 원 + 등급 반짝이
+            const bgSoft = `<circle cx="100" cy="88" r="64" fill="${elInfo.aura}" opacity="0.38"/>`;
             let tierFx = '';
             if (dino.tier === 'rare') {
-                tierFx = `<circle cx="28" cy="30" r="3.5" fill="#38BDF8"/><circle cx="172" cy="34" r="4" fill="#818CF8"/>`;
+                tierFx = `<circle cx="30" cy="30" r="4" fill="#7DD3FC"/><circle cx="170" cy="34" r="3.5" fill="#93C5FD"/>`;
             } else if (dino.tier === 'epic') {
-                tierFx = `<path d="M26 22 L30 30 L38 34 L30 38 L26 46 L22 38 L14 34 L22 30 Z" fill="#C084FC"/><circle cx="172" cy="28" r="4.5" fill="#F472B6"/>`;
+                tierFx = `<path d="M26 22 L29 29 L36 32 L29 35 L26 42 L23 35 L16 32 L23 29 Z" fill="#C4B5FD"/><circle cx="172" cy="28" r="4.5" fill="#F9A8D4"/>`;
             } else if (dino.tier === 'legend') {
                 tierFx = `
-                    <path d="M24 22 L28 30 L36 34 L28 38 L24 46 L20 38 L12 34 L20 30 Z" fill="#FEF08A"/>
-                    <path d="M170 18 L174 26 L182 30 L174 34 L170 42 L166 34 L158 30 L166 26 Z" fill="#FDE047"/>
-                    <polygon points="86,18 93,8 100,16 107,8 114,18 112,24 88,24" fill="#FACC15" stroke="#B45309" stroke-width="2"/>
+                    <path d="M24 22 L28 30 L36 34 L28 38 L24 46 L20 38 L12 34 L20 30 Z" fill="#FDE047"/>
+                    <path d="M172 18 L175 25 L182 28 L175 31 L172 38 L169 31 L162 28 L169 25 Z" fill="#FBBF24"/>
+                    <polygon points="86,18 93,8 100,16 107,8 114,18 112,25 88,25" fill="#FACC15"/>
+                    <circle cx="100" cy="18" r="2.2" fill="#F472B6"/>
                 `;
             }
 
+            // 귀여운 콩눈 + 볼터치 + 미소 헬퍼
+            const cuteFace = (ex, ey, dir = 1) => `
+                <circle cx="${ex}" cy="${ey}" r="3.8" fill="#2D2A32"/>
+                <circle cx="${ex + 1.2 * dir}" cy="${ey - 1.2}" r="1.2" fill="#FFFFFF"/>
+                <ellipse cx="${ex - 5 * dir}" cy="${ey + 6}" rx="4.8" ry="2.8" fill="#F9A8B8" opacity="0.72"/>
+                <path d="M${ex + 2 * dir} ${ey + 7} Q${ex + 7 * dir} ${ey + 11} ${ex + 11 * dir} ${ey + 7}" fill="none" stroke="#3F3A45" stroke-width="2" stroke-linecap="round"/>
+            `;
+
+            // 등 점박이/무늬 변형
+            const spots = (x, y) => v === 0
+                ? `<circle cx="${x}" cy="${y}" r="5.5" fill="${c3}" opacity="0.45"/><circle cx="${x+12}" cy="${y-5}" r="4" fill="${c3}" opacity="0.45"/><circle cx="${x+10}" cy="${y+7}" r="3.5" fill="${c3}" opacity="0.4"/>`
+                : (v === 1
+                    ? `<ellipse cx="${x+4}" cy="${y-2}" rx="7" ry="4" fill="${c3}" opacity="0.4"/><ellipse cx="${x+14}" cy="${y+5}" rx="5" ry="3" fill="${c3}" opacity="0.4"/>`
+                    : `<circle cx="${x+2}" cy="${y}" r="4.5" fill="${c2}" opacity="0.7"/><circle cx="${x+13}" cy="${y-4}" r="3.5" fill="${c2}" opacity="0.7"/>`);
+
             let bodySvg = '';
             switch (dino.shape) {
-                case 'theropod':
+                case 'tyranno':
                     bodySvg = `
-                        <path d="M72 112 Q30 116 18 86 Q40 94 74 96 Z" fill="${c1}" stroke="${c3}" stroke-width="4" stroke-linejoin="round"/>
-                        <path d="M76 118 L70 146 L86 146 L88 122 Z" fill="${c3}"/>
-                        <path d="M104 118 L102 146 L120 146 L118 120 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="96" cy="104" rx="34" ry="26" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M98 84 Q122 98 106 124 Q94 126 92 104 Z" fill="${c2}"/>
-                        ${v === 1 ? `<path d="M78 90 L86 98 L78 106" fill="none" stroke="${c3}" stroke-width="3"/>` : ''}
-                        <path d="M122 102 L138 108 L134 115" fill="none" stroke="${c3}" stroke-width="5" stroke-linecap="round"/>
-                        <path d="M106 62 Q106 34 142 36 Q172 38 172 64 Q172 80 146 82 L126 82 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        ${v === 2 ? `<polygon points="122,38 116,18 134,35" fill="${c2}" stroke="${c3}" stroke-width="3"/>` : ''}
-                        <polygon points="146,78 150,86 154,78" fill="#FFF"/><polygon points="156,77 160,85 164,77" fill="#FFF"/>
-                        <circle cx="144" cy="54" r="7" fill="#FFF"/><circle cx="146" cy="54" r="3.8" fill="#111827"/><circle cx="147.5" cy="52" r="1.5" fill="#FFF"/>
+                        <path d="M68 110 Q28 116 20 88 Q42 96 74 96 Z" fill="${c1}"/>
+                        <rect x="74" y="118" width="16" height="28" rx="8" fill="${c3}"/>
+                        <rect x="104" y="118" width="18" height="28" rx="9" fill="${c1}"/>
+                        <ellipse cx="96" cy="102" rx="34" ry="28" fill="${c1}"/>
+                        <path d="M100 84 Q124 98 108 124 Q94 126 92 104 Z" fill="${c2}"/>
+                        <path d="M98 96 Q108 98 114 95 M97 106 Q108 108 114 105 M98 116 Q106 118 111 115" fill="none" stroke="${c3}" stroke-width="2" opacity="0.35" stroke-linecap="round"/>
+                        <ellipse cx="128" cy="104" rx="10" ry="5" transform="rotate(20 128 104)" fill="${c3}"/>
+                        <rect x="106" y="38" width="62" height="44" rx="22" fill="${c1}"/>
+                        <path d="M96 66 L104 58 L108 68 M92 78 L100 72 L104 82" fill="${c2}"/>
+                        ${spots(74, 98)}
+                        ${cuteFace(144, 55, 1)}
                     `;
                     break;
-                case 'raptor':
+                case 'brachio':
                     bodySvg = `
-                        <path d="M70 112 Q24 108 14 78 Q38 92 74 96 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M14 78 Q24 68 34 78" fill="${c2}" stroke="${c3}" stroke-width="2.5"/>
-                        <path d="M84 118 L76 146 L94 146" fill="none" stroke="${c3}" stroke-width="6" stroke-linecap="round"/>
-                        <path d="M108 118 L108 146 L126 146" fill="none" stroke="${c1}" stroke-width="6" stroke-linecap="round"/>
-                        <ellipse cx="96" cy="102" rx="30" ry="20" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M112 42 L96 26 L118 36 L108 20 L128 34" fill="${c2}" stroke="${c3}" stroke-width="3"/>
-                        <path d="M112 68 Q120 42 152 46 Q174 52 168 68 Q154 78 126 78 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <circle cx="144" cy="56" r="6" fill="#FFF"/><circle cx="146" cy="56" r="3.2" fill="#111827"/>
+                        <path d="M64 118 Q24 134 18 116 Q40 112 68 104 Z" fill="${c1}"/>
+                        <rect x="64" y="116" width="15" height="32" rx="7.5" fill="${c3}"/>
+                        <rect x="102" y="116" width="16" height="32" rx="8" fill="${c1}"/>
+                        <ellipse cx="90" cy="108" rx="35" ry="25" fill="${c1}"/>
+                        <path d="M106 98 Q126 66 132 28 Q150 26 150 44 Q146 74 124 108 Z" fill="${c1}"/>
+                        <path d="M124 94 Q138 68 142 42" fill="none" stroke="${c2}" stroke-width="9" stroke-linecap="round"/>
+                        <ellipse cx="148" cy="36" rx="19" ry="14" fill="${c1}"/>
+                        ${spots(76, 102)}
+                        ${cuteFace(152, 34, 1)}
                     `;
                     break;
-                case 'spino':
+                case 'tricera':
                     bodySvg = `
-                        <path d="M58 96 Q86 22 122 86 Z" fill="${c2}" stroke="${c3}" stroke-width="4"/>
-                        <line x1="78" y1="88" x2="84" y2="50" stroke="${c3}" stroke-width="3"/>
-                        <line x1="94" y1="88" x2="98" y2="46" stroke="${c3}" stroke-width="3"/>
-                        <line x1="108" y1="88" x2="110" y2="60" stroke="${c3}" stroke-width="3"/>
-                        <path d="M62 110 Q22 114 14 90 Q36 96 66 98 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="94" cy="106" rx="36" ry="24" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M84 122 L80 146 L94 146 Z M108 122 L106 146 L122 146 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M118 82 Q132 58 176 64 Q182 78 160 86 L126 92 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <circle cx="144" cy="70" r="6" fill="#FFF"/><circle cx="146" cy="70" r="3.2" fill="#111827"/>
-                    `;
-                    break;
-                case 'ceratops':
-                    bodySvg = `
-                        <path d="M64 114 Q30 120 22 104 Q44 102 66 102 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <rect x="66" y="118" width="16" height="28" rx="6" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <rect x="108" y="118" width="16" height="28" rx="6" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="94" cy="106" rx="38" ry="26" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M112 56 Q132 30 152 62 Q142 94 116 94 Z" fill="${c2}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="142" cy="86" rx="24" ry="18" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <polygon points="142,70 166,44 152,74" fill="#FFFBEB" stroke="${c3}" stroke-width="3"/>
-                        <polygon points="132,72 150,48 140,76" fill="#FFFBEB" stroke="${c3}" stroke-width="3"/>
-                        <polygon points="160,82 178,72 164,90" fill="#FFFBEB" stroke="${c3}" stroke-width="3"/>
-                        <circle cx="144" cy="82" r="6" fill="#FFF"/><circle cx="146" cy="82" r="3.2" fill="#111827"/>
-                    `;
-                    break;
-                case 'ptero':
-                    bodySvg = `
-                        <path d="M98 86 Q46 28 16 58 Q46 84 82 96 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M106 86 Q156 26 184 56 Q154 84 120 96 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M96 90 Q54 50 30 62" fill="none" stroke="${c2}" stroke-width="4"/>
-                        <path d="M108 90 Q148 50 172 62" fill="none" stroke="${c2}" stroke-width="4"/>
-                        <ellipse cx="100" cy="96" rx="18" ry="22" fill="${c2}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M92 78 L64 54 L104 66 L144 78 L104 86 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <circle cx="106" cy="74" r="5.5" fill="#FFF"/><circle cx="108" cy="74" r="3" fill="#111827"/>
-                    `;
-                    break;
-                case 'sauropod':
-                    bodySvg = `
-                        <path d="M62 118 Q24 134 16 116 Q38 114 66 106 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <rect x="64" y="118" width="15" height="30" rx="6" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <rect x="104" y="118" width="15" height="30" rx="6" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="90" cy="108" rx="34" ry="24" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M108 96 Q128 64 136 30 Q152 30 150 48 Q144 74 124 106 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="150" cy="36" rx="16" ry="11" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <circle cx="154" cy="34" r="4.5" fill="#FFF"/><circle cx="155" cy="34" r="2.4" fill="#111827"/>
-                        <circle cx="84" cy="104" r="6" fill="${c2}"/><circle cx="100" cy="98" r="5" fill="${c2}"/>
-                    `;
-                    break;
-                case 'ankylo':
-                    bodySvg = `
-                        <path d="M58 112 L26 108" stroke="${c3}" stroke-width="8" stroke-linecap="round"/>
-                        <circle cx="22" cy="108" r="12" fill="${c2}" stroke="${c3}" stroke-width="4"/>
-                        <rect x="66" y="118" width="16" height="24" rx="6" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <rect x="114" y="118" width="16" height="24" rx="6" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M54 116 Q98 62 146 116 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <polygon points="72,88 80,72 88,88" fill="${c2}" stroke="${c3}" stroke-width="3"/>
-                        <polygon points="94,82 102,66 110,82" fill="${c2}" stroke="${c3}" stroke-width="3"/>
-                        <polygon points="116,90 124,74 132,90" fill="${c2}" stroke="${c3}" stroke-width="3"/>
-                        <ellipse cx="154" cy="104" rx="20" ry="14" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <circle cx="158" cy="100" r="5" fill="#FFF"/><circle cx="160" cy="100" r="2.8" fill="#111827"/>
-                    `;
-                    break;
-                case 'marine':
-                    bodySvg = `
-                        <path d="M18 134 Q48 122 78 134 T138 134 T182 134" fill="none" stroke="#93C5FD" stroke-width="5" stroke-linecap="round"/>
-                        <path d="M56 96 L20 76 L32 98 L18 118 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="102" cy="94" rx="50" ry="24" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M72 104 Q108 118 144 102 Q108 106 72 104 Z" fill="${c2}"/>
-                        <path d="M96 108 L82 132 L106 118 Z" fill="${c2}" stroke="${c3}" stroke-width="3"/>
-                        <path d="M138 82 L182 88 L174 102 L138 104 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <circle cx="146" cy="88" r="5.5" fill="#FFF"/><circle cx="148" cy="88" r="3" fill="#111827"/>
+                        <path d="M64 114 Q30 122 22 104 Q44 102 68 102 Z" fill="${c1}"/>
+                        <rect x="66" y="116" width="16" height="28" rx="8" fill="${c3}"/>
+                        <rect x="108" y="116" width="16" height="28" rx="8" fill="${c1}"/>
+                        <ellipse cx="94" cy="106" rx="38" ry="26" fill="${c1}"/>
+                        <path d="M110 58 Q132 34 150 64 Q142 96 116 94 Z" fill="${c2}"/>
+                        <circle cx="122" cy="54" r="5" fill="${c1}"/><circle cx="134" cy="48" r="5" fill="${c1}"/><circle cx="144" cy="56" r="5" fill="${c1}"/>
+                        <ellipse cx="142" cy="86" rx="24" ry="18" fill="${c1}"/>
+                        <path d="M142 70 Q158 52 162 56 Q154 70 150 74 Z" fill="#FFFDF5"/>
+                        <path d="M160 82 Q174 74 176 78 Q166 86 164 89 Z" fill="#FFFDF5"/>
+                        ${spots(76, 100)}
+                        ${cuteFace(144, 83, 1)}
                     `;
                     break;
                 case 'stego':
                     bodySvg = `
-                        <polygon points="62,84 72,56 82,84" fill="${c2}" stroke="${c3}" stroke-width="3"/>
-                        <polygon points="82,78 96,46 110,78" fill="${c2}" stroke="${c3}" stroke-width="3"/>
-                        <polygon points="108,84 120,56 132,84" fill="${c2}" stroke="${c3}" stroke-width="3"/>
-                        <path d="M60 112 L22 104 L62 98 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <rect x="68" y="116" width="15" height="28" rx="6" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <rect x="112" y="116" width="15" height="28" rx="6" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="96" cy="104" rx="38" ry="24" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="146" cy="102" rx="16" ry="12" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <circle cx="150" cy="100" r="4.5" fill="#FFF"/><circle cx="152" cy="100" r="2.4" fill="#111827"/>
+                        <path d="M62 86 Q70 58 80 84 Z M82 80 Q94 48 108 78 Z M108 86 Q120 58 130 86 Z" fill="${c2}"/>
+                        <path d="M62 114 Q24 116 20 100 Q44 100 66 102 Z" fill="${c1}"/>
+                        <path d="M24 98 L16 88 L30 96 M32 100 L26 88 L38 98" fill="#FFFDF5"/>
+                        <rect x="68" y="116" width="15" height="28" rx="7.5" fill="${c3}"/>
+                        <rect x="112" y="116" width="15" height="28" rx="7.5" fill="${c1}"/>
+                        <ellipse cx="96" cy="104" rx="38" ry="24" fill="${c1}"/>
+                        <ellipse cx="146" cy="100" rx="18" ry="14" fill="${c1}"/>
+                        ${spots(84, 102)}
+                        ${cuteFace(150, 97, 1)}
                     `;
                     break;
-                case 'ornitho':
+                case 'parasaura':
                     bodySvg = `
-                        <path d="M72 114 Q34 116 20 96 Q44 100 74 100 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <path d="M84 120 L78 146 L94 146 Z M106 120 L108 146 L124 146 Z" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="96" cy="106" rx="30" ry="22" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        <ellipse cx="136" cy="70" rx="22" ry="18" fill="${c1}" stroke="${c3}" stroke-width="4"/>
-                        ${v === 0
-                            ? `<path d="M120 60 Q138 36 156 60 Z" fill="${c2}" stroke="${c3}" stroke-width="4"/>`
-                            : `<path d="M126 56 L92 34 L100 48 L134 62 Z" fill="${c2}" stroke="${c3}" stroke-width="4"/>`}
-                        <circle cx="144" cy="68" r="5.5" fill="#FFF"/><circle cx="146" cy="68" r="3" fill="#111827"/>
+                        <path d="M72 114 Q32 118 22 96 Q44 100 74 100 Z" fill="${c1}"/>
+                        <rect x="82" y="118" width="15" height="28" rx="7.5" fill="${c3}"/>
+                        <rect x="104" y="118" width="16" height="28" rx="8" fill="${c1}"/>
+                        <ellipse cx="96" cy="104" rx="31" ry="24" fill="${c1}"/>
+                        <path d="M100 90 Q118 102 106 122 Q94 122 94 104 Z" fill="${c2}"/>
+                        <path d="M126 54 Q94 30 88 38 Q94 48 122 64 Z" fill="${c3}"/>
+                        <ellipse cx="136" cy="68" rx="22" ry="17" fill="${c1}"/>
+                        ${spots(76, 100)}
+                        ${cuteFace(144, 65, 1)}
                     `;
                     break;
-                default: // baby egg
+                case 'ptero':
                     bodySvg = `
-                        <ellipse cx="100" cy="96" rx="38" ry="48" fill="#FFFBEB" stroke="#15803D" stroke-width="4"/>
-                        <path d="M66 96 L82 82 L98 98 L114 82 L134 96" fill="none" stroke="#4ADE80" stroke-width="5" stroke-linejoin="round"/>
-                        <circle cx="88" cy="112" r="5" fill="#111827"/><circle cx="112" cy="112" r="5" fill="#111827"/>
-                        <path d="M94 122 Q100 128 106 122" fill="none" stroke="#15803D" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M98 86 Q44 26 16 58 Q46 84 82 96 Z" fill="${c1}"/>
+                        <path d="M106 86 Q158 26 184 58 Q154 84 120 96 Z" fill="${c1}"/>
+                        <path d="M92 86 Q56 50 32 62 Q58 76 84 90 Z" fill="${c2}" opacity="0.65"/>
+                        <path d="M110 86 Q146 50 170 62 Q144 76 118 90 Z" fill="${c2}" opacity="0.65"/>
+                        <ellipse cx="100" cy="98" rx="18" ry="22" fill="${c2}"/>
+                        <path d="M96 76 Q66 54 64 60 L102 72 L144 78 L104 88 Z" fill="${c1}"/>
+                        <circle cx="106" cy="76" r="3.4" fill="#2D2A32"/>
+                        <ellipse cx="100" cy="82" rx="4" ry="2.2" fill="#F9A8B8" opacity="0.7"/>
+                    `;
+                    break;
+                case 'ankylo':
+                    bodySvg = `
+                        <path d="M58 112 L26 108" stroke="${c3}" stroke-width="7" stroke-linecap="round"/>
+                        <circle cx="22" cy="108" r="12" fill="${c2}"/>
+                        <rect x="66" y="116" width="16" height="26" rx="8" fill="${c3}"/>
+                        <rect x="114" y="116" width="16" height="26" rx="8" fill="${c1}"/>
+                        <path d="M52 116 Q98 62 146 116 Z" fill="${c1}"/>
+                        <circle cx="76" cy="88" r="7" fill="${c2}"/><circle cx="100" cy="80" r="8" fill="${c2}"/><circle cx="124" cy="88" r="7" fill="${c2}"/>
+                        <ellipse cx="152" cy="104" rx="20" ry="15" fill="${c1}"/>
+                        ${cuteFace(156, 100, 1)}
+                    `;
+                    break;
+                case 'spino':
+                    bodySvg = `
+                        <path d="M56 98 Q88 24 124 88 Z" fill="${c2}"/>
+                        <path d="M74 90 Q86 52 96 88 M94 88 Q104 56 112 88" fill="none" stroke="${c3}" stroke-width="4" opacity="0.45" stroke-linecap="round"/>
+                        <path d="M64 112 Q24 116 16 92 Q38 98 68 98 Z" fill="${c1}"/>
+                        <rect x="80" y="120" width="15" height="26" rx="7.5" fill="${c3}"/>
+                        <rect x="106" y="120" width="16" height="26" rx="8" fill="${c1}"/>
+                        <ellipse cx="94" cy="106" rx="36" ry="24" fill="${c1}"/>
+                        <path d="M116 82 Q132 58 176 66 Q182 80 158 88 L124 92 Z" fill="${c1}"/>
+                        ${spots(78, 104)}
+                        ${cuteFace(144, 72, 1)}
+                    `;
+                    break;
+                case 'marine':
+                    bodySvg = `
+                        <path d="M22 136 Q52 124 82 136 T142 136 T178 136" fill="none" stroke="#93C5FD" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+                        <path d="M56 96 L22 78 L34 98 L20 116 Z" fill="${c1}"/>
+                        <ellipse cx="102" cy="94" rx="50" ry="24" fill="${c1}"/>
+                        <path d="M72 104 Q108 118 144 102 Q108 106 72 104 Z" fill="${c2}"/>
+                        <path d="M98 108 Q84 128 96 130 Q108 124 110 112 Z" fill="${c3}"/>
+                        <ellipse cx="154" cy="92" rx="22" ry="13" fill="${c1}"/>
+                        ${spots(86, 86)}
+                        ${cuteFace(152, 89, 1)}
+                    `;
+                    break;
+                case 'raptor':
+                    bodySvg = `
+                        <path d="M70 112 Q24 108 16 78 Q38 92 74 96 Z" fill="${c1}"/>
+                        <ellipse cx="22" cy="76" rx="10" ry="5" transform="rotate(-25 22 76)" fill="${c2}"/>
+                        <rect x="82" y="118" width="13" height="28" rx="6.5" fill="${c3}"/>
+                        <rect x="106" y="118" width="14" height="28" rx="7" fill="${c1}"/>
+                        <ellipse cx="96" cy="102" rx="30" ry="21" fill="${c1}"/>
+                        <path d="M114 48 Q102 32 118 38 Q114 26 128 38" fill="${c2}"/>
+                        <ellipse cx="142" cy="62" rx="24" ry="16" fill="${c1}"/>
+                        ${spots(80, 98)}
+                        ${cuteFace(146, 59, 1)}
+                    `;
+                    break;
+                case 'pachy':
+                    bodySvg = `
+                        <path d="M72 114 Q34 118 24 98 Q46 100 74 102 Z" fill="${c1}"/>
+                        <rect x="82" y="118" width="15" height="28" rx="7.5" fill="${c3}"/>
+                        <rect x="104" y="118" width="16" height="28" rx="8" fill="${c1}"/>
+                        <ellipse cx="96" cy="104" rx="30" ry="23" fill="${c1}"/>
+                        <circle cx="136" cy="62" r="22" fill="${c2}"/>
+                        <ellipse cx="142" cy="72" rx="22" ry="16" fill="${c1}"/>
+                        <circle cx="122" cy="54" r="3.5" fill="${c3}"/><circle cx="130" cy="48" r="3.5" fill="${c3}"/>
+                        ${cuteFace(148, 69, 1)}
+                    `;
+                    break;
+                case 'carno':
+                    bodySvg = `
+                        <path d="M68 112 Q28 116 20 90 Q42 96 74 96 Z" fill="${c1}"/>
+                        <rect x="76" y="118" width="15" height="28" rx="7.5" fill="${c3}"/>
+                        <rect x="104" y="118" width="16" height="28" rx="8" fill="${c1}"/>
+                        <ellipse cx="96" cy="102" rx="32" ry="25" fill="${c1}"/>
+                        <path d="M100 86 Q120 100 106 122 Q94 122 94 102 Z" fill="${c2}"/>
+                        <rect x="110" y="42" width="54" height="40" rx="20" fill="${c1}"/>
+                        <path d="M122 44 L114 26 L132 42 Z M138 42 L134 24 L148 42 Z" fill="#FFFDF5"/>
+                        ${spots(76, 98)}
+                        ${cuteFace(144, 58, 1)}
+                    `;
+                    break;
+                case 'therizino':
+                    bodySvg = `
+                        <path d="M70 116 Q36 124 28 106 Q48 106 72 104 Z" fill="${c1}"/>
+                        <rect x="78" y="120" width="16" height="26" rx="8" fill="${c3}"/>
+                        <rect x="104" y="120" width="16" height="26" rx="8" fill="${c1}"/>
+                        <ellipse cx="96" cy="102" rx="34" ry="28" fill="${c1}"/>
+                        <path d="M116 96 L142 108 L156 120 M142 108 L158 112 M142 108 L152 126" fill="none" stroke="#FFFDF5" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M104 82 Q114 52 124 38 Q138 38 136 56 L124 84 Z" fill="${c1}"/>
+                        <ellipse cx="136" cy="44" rx="16" ry="13" fill="${c1}"/>
+                        ${spots(82, 98)}
+                        ${cuteFace(140, 42, 1)}
+                    `;
+                    break;
+                case 'dimetro':
+                    bodySvg = `
+                        <path d="M54 104 Q94 34 132 98 Z" fill="${c2}"/>
+                        <path d="M74 96 L82 62 M94 96 L98 56 M112 96 L114 68" stroke="${c3}" stroke-width="3.5" opacity="0.45" stroke-linecap="round"/>
+                        <path d="M56 116 Q24 122 18 108 Q38 106 60 108 Z" fill="${c1}"/>
+                        <rect x="62" y="116" width="15" height="24" rx="7.5" fill="${c3}"/>
+                        <rect x="112" y="116" width="15" height="24" rx="7.5" fill="${c1}"/>
+                        <ellipse cx="96" cy="110" rx="40" ry="19" fill="${c1}"/>
+                        <ellipse cx="148" cy="102" rx="22" ry="15" fill="${c1}"/>
+                        ${cuteFace(154, 99, 1)}
+                    `;
+                    break;
+                case 'oviraptor':
+                    bodySvg = `
+                        <path d="M72 114 Q30 116 20 88 Q44 96 74 98 Z" fill="${c1}"/>
+                        <ellipse cx="24" cy="84" rx="12" ry="6" transform="rotate(-30 24 84)" fill="${c2}"/>
+                        <rect x="82" y="118" width="13" height="28" rx="6.5" fill="${c3}"/>
+                        <rect x="106" y="118" width="14" height="28" rx="7" fill="${c1}"/>
+                        <ellipse cx="96" cy="102" rx="29" ry="22" fill="${c1}"/>
+                        <path d="M126 52 Q138 30 154 48 Z" fill="${c2}"/>
+                        <circle cx="140" cy="64" r="19" fill="${c1}"/>
+                        <path d="M156 64 Q168 68 158 76 Z" fill="${c2}"/>
+                        ${spots(78, 98)}
+                        ${cuteFace(144, 62, 1)}
+                    `;
+                    break;
+                default: // baby / mini
+                    bodySvg = `
+                        <ellipse cx="100" cy="98" rx="38" ry="46" fill="#FFFDF5"/>
+                        <path d="M64 98 L80 84 L98 100 L116 84 L136 98" fill="none" stroke="${c1}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+                        <circle cx="88" cy="112" r="4" fill="#2D2A32"/><circle cx="112" cy="112" r="4" fill="#2D2A32"/>
+                        <ellipse cx="78" cy="117" rx="4.5" ry="2.5" fill="#F9A8B8" opacity="0.75"/>
+                        <ellipse cx="122" cy="117" rx="4.5" ry="2.5" fill="#F9A8B8" opacity="0.75"/>
+                        <path d="M94 121 Q100 127 106 121" fill="none" stroke="#3F3A45" stroke-width="2.5" stroke-linecap="round"/>
                     `;
             }
 
-            return `<svg viewBox="0 0 200 160" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">${auraSvg}${tierFx}${bodySvg}</svg>`;
+            return `<svg viewBox="0 0 200 160" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">${bgSoft}${tierFx}${bodySvg}</svg>`;
+        }
+
+        // 하이브리드 렌더러: 전설 10종은 외부 PNG 일러스트 우선 로드 -> 미등록 시 동화풍 전설 SVG로 자동 폴백
+        function renderDinoVisual(dino) {
+            const fallbackSvg = renderDinoSVG(dino);
+            if (dino && dino.tier === 'legend' && dino.imagePath) {
+                return `
+                    <div class="relative w-full h-full flex items-center justify-center">
+                        <img src="${dino.imagePath}" alt="${dino.name}"
+                             class="w-full h-full object-contain drop-shadow-md rounded-xl"
+                             onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='block';">
+                        <div class="w-full h-full" style="display:none;">${fallbackSvg}</div>
+                    </div>
+                `;
+            }
+            return fallbackSvg;
         }
 
         // =====================================================================
@@ -1509,13 +1682,13 @@
             // 파트너 공룡 갱신
             const partner = getPartnerDino();
             const lv = partner.id === 'baby' ? '' : `Lv.${getDinoLevel(partner.id)}`;
-            const svg = renderDinoSVG(partner);
-            document.getElementById('headerPartnerSvg').innerHTML = svg;
+            const visual = renderDinoVisual(partner);
+            document.getElementById('headerPartnerSvg').innerHTML = visual;
             document.getElementById('headerPartnerName').textContent = lv ? `${partner.name} ${lv}` : partner.name;
-            document.getElementById('practicePartnerSvg').innerHTML = svg;
+            document.getElementById('practicePartnerSvg').innerHTML = visual;
             document.getElementById('practicePartnerName').textContent = partner.name;
             document.getElementById('practicePartnerLv').textContent = lv || '파트너';
-            document.getElementById('challengePartnerSvg').innerHTML = svg;
+            document.getElementById('challengePartnerSvg').innerHTML = visual;
             document.getElementById('challengePartnerName').textContent = partner.name;
             document.getElementById('challengePartnerLv').textContent = lv || '파트너';
 
@@ -2783,15 +2956,16 @@
 
             back.innerHTML = `
                 <div class="w-full h-full p-2 ${tStyle.cls} flex flex-col">
-                    <div class="bg-white rounded-2xl p-3.5 flex-1 flex flex-col justify-between text-center">
+                    <div class="${tStyle.cardBg} rounded-2xl p-3.5 flex-1 flex flex-col justify-between text-center">
                         <div class="space-y-1.5">
                             ${statusBanner}
                             <div class="flex justify-between items-center text-xs font-extrabold">
                                 <span class="px-2 py-0.5 rounded-full ${tStyle.badgeBg}">${tStyle.badge}</span>
                                 <span class="px-2 py-0.5 rounded-full ${elStyle.bg} ${elStyle.text}">${elStyle.icon} ${elStyle.label}</span>
                             </div>
+                            ${dino.tier === 'legend' ? `<div class="text-[10px] font-extrabold text-amber-700 bg-amber-100/90 py-0.5 px-2 rounded-full inline-block">✨ 스페셜 일러스트</div>` : ''}
                         </div>
-                        <div class="w-40 h-32 mx-auto my-1 flex items-center justify-center">${renderDinoSVG(dino)}</div>
+                        <div class="w-40 h-32 mx-auto my-1 flex items-center justify-center">${renderDinoVisual(dino)}</div>
                         <div>
                             <div class="font-jua text-2xl text-gray-800">${dino.name}</div>
                             <p class="text-xs font-bold text-gray-500 mt-1 line-clamp-3">${dino.desc}</p>
@@ -2866,13 +3040,14 @@
                 if (owned) {
                     card.className = `relative rounded-3xl p-1.5 ${tStyle.cls} btn-bounce cursor-pointer`;
                     card.innerHTML = `
-                        <div class="bg-white/95 rounded-[20px] p-2.5 h-full flex flex-col justify-between">
+                        <div class="${tStyle.cardBg} rounded-[20px] p-2.5 h-full flex flex-col justify-between">
                             <div>
                                 <div class="flex items-center justify-between text-[10px] font-extrabold mb-1 gap-1">
                                     <span class="px-1.5 py-0.5 rounded-full ${tStyle.badgeBg}">${tStyle.badge}</span>
                                     <span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Lv.${lv}</span>
                                 </div>
-                                <div class="w-full h-24 flex items-center justify-center my-1">${renderDinoSVG(dino)}</div>
+                                ${dino.tier === 'legend' ? `<div class="text-center mb-0.5"><span class="text-[9px] font-extrabold bg-gradient-to-r from-amber-200 to-yellow-100 text-amber-900 px-2 py-0.5 rounded-full border border-amber-300">✨ 스페셜 일러스트</span></div>` : ''}
+                                <div class="w-full h-24 flex items-center justify-center my-1">${renderDinoVisual(dino)}</div>
                                 <div class="font-jua text-center text-sm text-gray-800 truncate">${dino.name}</div>
                             </div>
                             <div class="mt-1.5 flex items-center justify-between text-[10px] font-bold">
@@ -2884,19 +3059,19 @@
                     `;
                 } else {
                     const canFossil = appState.fossilShards >= 10;
-                    card.className = `relative rounded-3xl p-1.5 ${canFossil ? 'bg-gradient-to-br from-amber-300 to-stone-400' : 'bg-gradient-to-br from-slate-300 to-slate-400'} btn-bounce cursor-pointer shadow-sm`;
+                    card.className = `relative rounded-3xl p-1.5 ${canFossil ? 'bg-gradient-to-br from-amber-300 to-orange-200' : 'bg-gradient-to-br from-stone-200 to-amber-100'} btn-bounce cursor-pointer shadow-sm`;
                     card.innerHTML = `
-                        <div class="bg-slate-800/95 rounded-[20px] p-2.5 h-full flex flex-col justify-between text-white">
+                        <div class="bg-[#FBF7F0] rounded-[20px] p-2.5 h-full flex flex-col justify-between text-stone-700 border border-amber-100">
                             <div>
                                 <div class="flex items-center justify-between text-[10px] font-bold mb-1">
-                                    <span class="px-1.5 py-0.5 rounded-full bg-white/15 text-amber-200">${tStyle.badge}</span>
-                                    <span class="px-1.5 py-0.5 rounded-full bg-white/10 text-slate-200">${elStyle.icon}${elStyle.label}</span>
+                                    <span class="px-1.5 py-0.5 rounded-full ${tStyle.badgeBg}">${tStyle.badge}</span>
+                                    <span class="px-1.5 py-0.5 rounded-full bg-white text-stone-500 border border-stone-200">${elStyle.icon}${elStyle.label}</span>
                                 </div>
-                                <div class="dino-silhouette w-full h-24 flex items-center justify-center my-1 opacity-90">${renderDinoSVG(dino)}</div>
-                                <div class="font-jua text-center text-sm text-slate-300">???</div>
+                                <div class="dino-silhouette w-full h-24 flex items-center justify-center my-1 opacity-80">${renderDinoVisual(dino)}</div>
+                                <div class="font-jua text-center text-sm text-stone-400">???</div>
                             </div>
-                            <div class="mt-1.5 text-center text-[10px] font-bold ${canFossil ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-300'} py-1 rounded-xl">
-                                ${canFossil ? '🦴 화석 10개로 복원 가능!' : `🔒 No.${String(dino.num).padStart(3,'0')} 알 뽑기`}
+                            <div class="mt-1.5 text-center text-[10px] font-bold ${canFossil ? 'bg-amber-400 text-white' : 'bg-stone-200/80 text-stone-500'} py-1 rounded-xl">
+                                ${canFossil ? '🦴 화석 10개로 복원!' : `🔒 No.${String(dino.num).padStart(3,'0')} 알 뽑기`}
                             </div>
                         </div>
                     `;
@@ -2914,7 +3089,7 @@
 
             document.getElementById('detailHeaderBg').className = owned
                 ? `p-5 text-white relative bg-gradient-to-br ${elStyle.grad}`
-                : 'p-5 text-white relative bg-slate-800';
+                : 'p-5 text-stone-700 relative bg-[#F3ECE1]';
             document.getElementById('detailTierBadge').textContent = tStyle.badge;
             document.getElementById('detailElementBadge').textContent = `${elStyle.icon} ${elStyle.label} 속성`;
             document.getElementById('detailLevelBadge').textContent = owned ? `Lv.${lv}` : '미보유';
@@ -2923,7 +3098,7 @@
             svgWrap.className = owned
                 ? 'w-44 h-36 mx-auto my-1 flex items-center justify-center'
                 : 'dino-silhouette w-44 h-36 mx-auto my-1 flex items-center justify-center';
-            svgWrap.innerHTML = renderDinoSVG(dino);
+            svgWrap.innerHTML = renderDinoVisual(dino);
 
             document.getElementById('detailDinoName').textContent = owned ? dino.name : `??? (No.${String(dino.num).padStart(3,'0')})`;
             document.getElementById('detailSize').textContent = owned ? dino.size : '비밀';
@@ -3056,6 +3231,33 @@
             } else {
                 sel.value = 'custom'; customIn.value = model; customIn.classList.remove('hidden');
             }
+            checkLegendImagesStatus();
+        }
+
+        // 🖼️ 전설 공룡 10종 외부 PNG 이미지 연결 상태 실시간 체크
+        function checkLegendImagesStatus() {
+            const grid = document.getElementById('legendStatusGrid');
+            if (!grid) return;
+            const legends = DINOS.filter(d => d.tier === 'legend');
+            grid.innerHTML = legends.map(d => `
+                <div id="legStat-${d.num}" class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                    <span class="truncate mr-2 text-slate-700">#${d.num} ${d.name}</span>
+                    <span class="shrink-0 text-amber-600">확인 중...</span>
+                </div>
+            `).join('');
+
+            legends.forEach(d => {
+                const img = new Image();
+                img.onload = () => {
+                    const row = document.getElementById(`legStat-${d.num}`);
+                    if (row) row.querySelector('span:last-child').outerHTML = `<span class="shrink-0 text-emerald-600">✅ 이미지 적용됨</span>`;
+                };
+                img.onerror = () => {
+                    const row = document.getElementById(`legStat-${d.num}`);
+                    if (row) row.querySelector('span:last-child').outerHTML = `<span class="shrink-0 text-slate-500">🎨 기본 SVG 표시 중</span>`;
+                };
+                img.src = `${d.imagePath}?t=${Date.now()}`;
+            });
         }
         function onModelSelectChange() {
             document.getElementById('customModelInput').classList.toggle('hidden', document.getElementById('modelSelect').value !== 'custom');
