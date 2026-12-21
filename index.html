@@ -96,18 +96,69 @@
             50% { box-shadow: 0 0 20px 5px rgba(251, 191, 36, 0.9); }
         }
         .unlockable-glow { animation: pulseGlow 1.6s infinite; }
-        /* 실루엣 잠금 필터 (SVG 및 외부 PNG 이미지 공통 적용) */
-        .dino-silhouette svg,
-        .dino-silhouette img { filter: brightness(0) opacity(0.75); }
+        /* 실루엣 잠금 필터 (미해금 시 SVG 윤곽만 선명하게 표시) */
+        .dino-silhouette svg { filter: brightness(0) opacity(0.32); }
 
-        /* 3D 카드 플립 연출 */
-        .flip-scene { perspective: 1200px; }
-        .flip-card {
+        /* 전설 공룡 황금 액자 프레임 (흰 배경 GIF/PNG를 고급스럽게 감쌈) */
+        .legend-art-frame {
             position: relative;
             width: 100%;
             height: 100%;
+            padding: 3px;
+            border-radius: 1rem;
+            background: linear-gradient(135deg, #fde68a, #f59e0b, #fef08a, #d97706);
+            background-size: 200% 200%;
+            animation: auroraShift 3.5s ease infinite;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.38);
+            overflow: hidden;
+        }
+        .legend-art-frame-inner {
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            border-radius: 0.82rem;
+            padding: 4px;
+            box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .legend-partner-frame {
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            border-radius: 0.9rem;
+            padding: 2px;
+            box-shadow: 0 0 0 2px #fbbf24, 0 3px 8px rgba(245, 158, 11, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .live-gif-badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            z-index: 10;
+            font-size: 9px;
+            line-height: 1;
+            font-weight: 800;
+            color: #78350f;
+            background: linear-gradient(135deg, #fef08a, #fbbf24);
+            border: 1px solid #f59e0b;
+            padding: 2px 5px;
+            border-radius: 9999px;
+            box-shadow: 0 1px 4px rgba(245, 158, 11, 0.45);
+        }
+        .flip-scene { perspective: 1200px; }
+        .flip-card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
             transform-style: preserve-3d;
-            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .flip-card.is-flipped { transform: rotateY(180deg); }
         .flip-face {
@@ -1012,17 +1063,21 @@
                 <div id="apiTestResult" class="text-xs font-bold p-3 rounded-xl bg-slate-50 border border-slate-200 hidden"></div>
 
                 <!-- 🖼️ 전설 공룡 일러스트(10종) 연결 상태 체크 -->
-                <div class="pt-4 border-t-2 border-slate-100 space-y-2">
+                <div class="pt-4 border-t-2 border-slate-100 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <div class="font-bold text-sm text-slate-700">🖼️ 전설 공룡 일러스트(10종) 연결 상태</div>
+                        <div class="font-bold text-sm text-slate-700">🖼️ 전설 공룡 일러스트(GIF/PNG) 연결 상태</div>
                         <button onclick="checkLegendImagesStatus()" class="btn-bounce px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs border border-amber-300">
-                            🔄 상태 새로고침
+                            🔄 파일 상태 다시 확인
                         </button>
                     </div>
                     <p class="text-[11px] text-slate-500 font-bold">
-                        GitHub 저장소에 <code>images/legend_01.png</code> ~ <code>legend_10.png</code>를 올리면 자동으로 고화질 일러스트가 적용됩니다. (미등록 시 동화풍 기본 SVG 표시)
+                        GitHub 저장소 안 <code>images</code> 폴더에 <code>legend_01.gif</code> ~ <code>legend_10.gif</code> (또는 <code>.png</code>)로 올리면 자동 인식됩니다.
                     </p>
-                    <div id="legendStatusGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto bg-slate-50 p-2 rounded-xl border border-slate-200 text-[11px] font-bold"></div>
+                    <label class="flex items-center justify-between bg-amber-50/80 border border-amber-200 rounded-xl px-3 py-2 cursor-pointer">
+                        <span class="text-xs font-bold text-amber-900">🎬 도감 목록에서도 GIF 바로 움직이기</span>
+                        <input id="dexGifLiveToggle" type="checkbox" onchange="toggleDexGifLive(this.checked)" class="w-4 h-4 accent-amber-500 cursor-pointer">
+                    </label>
+                    <div id="legendStatusGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto bg-slate-50 p-2 rounded-xl border border-slate-200 text-[11px] font-bold"></div>
                 </div>
 
                 <!-- 💾 학습 데이터 백업 & 복원 -->
@@ -1222,17 +1277,17 @@
             ['드레드노투스','epic','earth','brachio','26m','초식','아무것도 두려워하지 않는다는 뜻의 거대한 용각류야!'],
             ['암피코엘리아스','epic','grass','brachio','40m','초식','전설 속 거인처럼 하늘에 닿을 듯 거대한 공룡이야!'],
 
-            // === 전설 10종 (#91 ~ #100: 별도 일러스트 PNG + 동화풍 전설 SVG 폴백) ===
-            ['황금 태양 티라노','legend','fire','tyranno','전설의 크기','태양 에너지','온몸이 눈부신 황금빛 태양으로 빛나는 최고 등급의 공룡 왕이야!','./images/legend_01.png'],
-            ['별빛 크리스탈 트리케라','legend','lightning','tricera','전설의 크기','번개 보석','세 개의 뿔이 별빛 다이아몬드처럼 반짝이며 지혜의 빛을 뿜어내!','./images/legend_02.png'],
-            ['심해 무지개 스피노','legend','water','spino','심해의 크기','무지개 진주','반짝이는 무지개 돛을 펼치고 신비한 바다를 지배하는 전설의 수호자야!','./images/legend_03.png'],
-            ['구름 왕관 브라키오','legend','grass','brachio','하늘의 크기','구름 이슬','포근한 구름 왕관을 쓰고 하늘 높이 별을 따주는 다정한 거인 공룡이야!','./images/legend_04.png'],
-            ['오로라 하늘 케찰코아틀루스','legend','wind','ptero','구름의 크기','오로라 바람','영롱한 오로라 날개를 펴고 밤하늘을 우아하게 나는 전설의 익룡이야!','./images/legend_05.png'],
-            ['보석 갑옷 안킬로','legend','earth','ankylo','전설의 크기','황금 보석','찬란한 보석 갑옷과 황금 곤봉을 지닌 절대 무적의 수호 황제야!','./images/legend_06.png'],
-            ['은하수 모사사우루스','legend','water','marine','은하수 크기','우주 별빛','밤하늘의 은하수를 품고 별빛 바다를 헤엄치는 환상의 바다 제왕이야!','./images/legend_07.png'],
-            ['해바라기 왕 스테고','legend','grass','stego','별빛 크기','햇살 이슬','등의 골판마다 황금 해바라기 꽃잎처럼 따뜻한 햇살이 피어나!','./images/legend_08.png'],
-            ['번개 깃털 유타랍토르','legend','lightning','raptor','전설의 크기','번개 에너지','황금 번개 깃털을 휘날리며 빛보다 빠르게 달리는 천재 랩터야!','./images/legend_09.png'],
-            ['우주 드래곤 기가노토','legend','fire','tyranno','우주의 크기','별빛 불꽃','은하계의 뜨거운 별빛 에너지를 품은 궁극의 우주 드래곤 제왕이야!','./images/legend_10.png']
+            // === 전설 10종 (#91 ~ #100: GIF/PNG 자동 인식 + 황금 액자 프레임 + 동화풍 전설 SVG 폴백) ===
+            ['황금 제왕 티라노','legend','fire','tyranno','전설의 크기','태양 에너지','온몸이 눈부신 황금빛 태양으로 빛나는 최고 등급의 공룡 왕이야!','01'],
+            ['크리스탈 트리케라','legend','earth','tricera','전설의 크기','보석 크리스탈','세 개의 뿔이 영롱한 크리스탈처럼 반짝이며 대지를 지키는 수호자야!','02'],
+            ['천둥 제왕 기가노토','legend','lightning','tyranno','전설의 크기','천둥 번개','번개 폭풍을 두르고 우렁차게 포효하는 천둥의 최강 제왕이야!','03'],
+            ['태양불꽃 스피노','legend','fire','spino','화산의 크기','태양 불꽃','등 위의 거대한 불꽃 돛을 펼치고 뜨거운 열기를 뿜어내는 전설의 스피노야!','04'],
+            ['별빛 은하 브라키오','legend','wind','brachio','하늘의 크기','은하 별빛','밤하늘의 별자리와 은하수를 온몸에 품고 별을 따주는 다정한 거인 공룡이야!','05'],
+            ['오로라 플레시오','legend','water','marine','심해의 크기','오로라 물결','영롱한 오로라 빛 물결을 가르며 신비한 바다를 헤엄치는 전설의 수장룡이야!','06'],
+            ['태양신 모사사우루스','legend','water','marine','바다의 크기','황금 태양빛','황금빛 태양 문양을 빛내며 깊은 바다를 지배하는 최강의 바다 제왕이야!','07'],
+            ['유성날개 케찰코아틀','legend','wind','ptero','구름의 크기','유성 바람','별똥별처럼 반짝이는 거대한 날개로 밤하늘을 가르는 하늘의 황제야!','08'],
+            ['무지개 갑옷 안킬로','legend','grass','ankylo','전설의 크기','무지개 보석','찬란한 무지개 보석 갑옷과 황금 곤봉을 지닌 절대 무적의 수호자야!','09'],
+            ['우주 드래곤 렉스','legend','lightning','tyranno','우주의 크기','우주 별빛','은하계의 번개와 황금 날개를 품은 궁극의 우주 드래곤 제왕이야!','10']
         ];
 
         // 따뜻한 동화책 파스텔 팔레트 (주색, 배/포인트색, 무늬/보조색)
@@ -1289,7 +1344,7 @@
         ];
 
         const DINOS = RAW_DINOS_100.map((row, idx) => {
-            const [name, tier, el, shape, size, diet, desc, imagePath] = row;
+            const [name, tier, el, shape, size, diet, desc, legendKey] = row;
             let c1, c2, c3;
             if (tier === 'legend') {
                 [c1, c2, c3] = LEGEND_PALETTES[(idx - 90 + 10) % LEGEND_PALETTES.length];
@@ -1301,14 +1356,14 @@
                 id: `dino_${idx + 1}`,
                 num: idx + 1,
                 name, tier, el, shape, size, diet, desc,
-                imagePath: imagePath || null,
+                legendKey: legendKey || null,
                 c1, c2, c3,
                 variant: idx % 3
             };
         });
 
         const BABY_DINO = {
-            id: 'baby', name: '아기 공룡 알', tier: 'normal', el: 'grass', shape: 'baby', c1: '#8BC48A', c2: '#FFF6D6', c3: '#67A366', variant: 0, imagePath: null
+            id: 'baby', name: '아기 공룡 알', tier: 'normal', el: 'grass', shape: 'baby', c1: '#8BC48A', c2: '#FFF6D6', c3: '#67A366', variant: 0, legendKey: null
         };
 
         // 16가지 따뜻한 동화책 플랫 벡터(무테·파스텔·콩눈·볼터치·미소) SVG 렌더러
@@ -1561,26 +1616,148 @@
             return `<svg viewBox="0 0 200 160" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">${bgSoft}${tierFx}${bodySvg}</svg>`;
         }
 
-        // 하이브리드 렌더러: 전설 10종은 외부 PNG 일러스트 우선 로드 -> 미등록 시 동화풍 전설 SVG로 자동 폴백
-        function renderDinoVisual(dino) {
+        // =====================================================================
+        // 전설 10종 GIF/PNG 자동 탐색 & 황금 액자 하이브리드 렌더러
+        // =====================================================================
+        const DEX_GIF_LIVE_KEY = 'math_kids_dex_gif_live';
+        const legendAssetStatus = {}; // { '01': { gif: bool, png: bool, checked: bool } }
+
+        function getDexGifLive() {
+            const v = safeStorage.get(DEX_GIF_LIVE_KEY);
+            return v === null ? true : v === 'true';
+        }
+
+        function toggleDexGifLive(checked) {
+            safeStorage.set(DEX_GIF_LIVE_KEY, checked ? 'true' : 'false');
+            updateAllUI();
+        }
+
+        function probeSingleImage(url) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve(true);
+                img.onerror = () => resolve(false);
+                img.src = url;
+            });
+        }
+
+        async function probeLegendAssets(forceRefresh = false) {
+            const legends = DINOS.filter(d => d.tier === 'legend' && d.legendKey);
+            const bust = forceRefresh ? `?t=${Date.now()}` : '';
+            await Promise.all(legends.map(async (d) => {
+                const k = d.legendKey;
+                const [hasGif, hasPng] = await Promise.all([
+                    probeSingleImage(`./images/legend_${k}.gif${bust}`),
+                    probeSingleImage(`./images/legend_${k}.png${bust}`)
+                ]);
+                legendAssetStatus[k] = { gif: hasGif, png: hasPng, checked: true };
+            }));
+            updateAllUI();
+            renderLegendStatusPanel();
+        }
+
+        // 이미지 로드 실패 시 GIF -> PNG -> 기본 SVG 이중 안전장치 핸들러
+        window.handleLegendImgError = function (imgEl) {
+            const stage = imgEl.getAttribute('data-stage');
+            const pngSrc = imgEl.getAttribute('data-png');
+            if (stage === 'gif' && pngSrc) {
+                imgEl.setAttribute('data-stage', 'png');
+                const badge = imgEl.parentElement?.querySelector('.live-gif-badge');
+                if (badge) badge.style.display = 'none';
+                imgEl.src = pngSrc;
+                return;
+            }
+            const frame = imgEl.closest('.legend-art-frame, .legend-partner-frame');
+            if (frame) {
+                frame.style.display = 'none';
+                if (frame.nextElementSibling) frame.nextElementSibling.style.display = 'block';
+            }
+        };
+
+        // 하이브리드 렌더러:
+        // - 미해금(isOwned: false): 무조건 내장 SVG 실루엣 표시 (검은 네모 방지)
+        // - 해금 전설 공룡: GIF -> PNG -> SVG 자동 인식 + 황금 액자 프레임 적용
+        function renderDinoVisual(dino, options = {}) {
+            const { isOwned = true, context = 'detail' } = options;
             const fallbackSvg = renderDinoSVG(dino);
-            if (dino && dino.tier === 'legend' && dino.imagePath) {
+            if (!isOwned || !dino || dino.tier !== 'legend' || !dino.legendKey) {
+                return fallbackSvg;
+            }
+
+            const k = dino.legendKey;
+            const status = legendAssetStatus[k];
+            const gifUrl = `./images/legend_${k}.gif`;
+            const pngUrl = `./images/legend_${k}.png`;
+
+            // 탐색 완료 후 둘 다 없으면 즉시 기본 전설 SVG 표시
+            if (status && status.checked && !status.gif && !status.png) {
+                return fallbackSvg;
+            }
+
+            const dexGifLive = getDexGifLive();
+            let chosenUrl = gifUrl;
+            let stage = 'gif';
+            let showLiveBadge = false;
+
+            if (status && status.checked) {
+                if (context === 'grid' && !dexGifLive) {
+                    if (status.png) {
+                        chosenUrl = pngUrl;
+                        stage = 'png';
+                        showLiveBadge = status.gif; // 상세에서 GIF 움직임을 안내
+                    } else if (status.gif) {
+                        chosenUrl = gifUrl;
+                        stage = 'gif';
+                        showLiveBadge = true;
+                    }
+                } else {
+                    if (status.gif) {
+                        chosenUrl = gifUrl;
+                        stage = 'gif';
+                        showLiveBadge = (context !== 'partner');
+                    } else if (status.png) {
+                        chosenUrl = pngUrl;
+                        stage = 'png';
+                    }
+                }
+            } else {
+                // 초기 탐색 전에는 gif 우선 시도 후 onerror로 png -> svg 폴백
+                chosenUrl = gifUrl;
+                stage = 'gif';
+            }
+
+            if (context === 'partner') {
                 return `
                     <div class="relative w-full h-full flex items-center justify-center">
-                        <img src="${dino.imagePath}" alt="${dino.name}"
-                             class="w-full h-full object-contain drop-shadow-md rounded-xl"
-                             onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='block';">
+                        <div class="legend-partner-frame">
+                            <img src="${chosenUrl}" alt="${dino.name}" data-stage="${stage}" data-png="${pngUrl}"
+                                 class="w-full h-full object-contain"
+                                 onerror="window.handleLegendImgError(this)">
+                        </div>
                         <div class="w-full h-full" style="display:none;">${fallbackSvg}</div>
                     </div>
                 `;
             }
-            return fallbackSvg;
+
+            return `
+                <div class="relative w-full h-full flex items-center justify-center">
+                    <div class="legend-art-frame">
+                        <div class="legend-art-frame-inner">
+                            ${showLiveBadge ? `<span class="live-gif-badge">🎬 LIVE</span>` : ''}
+                            <img src="${chosenUrl}" alt="${dino.name}" data-stage="${stage}" data-png="${pngUrl}"
+                                 class="w-full h-full object-contain"
+                                 onerror="window.handleLegendImgError(this)">
+                        </div>
+                    </div>
+                    <div class="w-full h-full" style="display:none;">${fallbackSvg}</div>
+                </div>
+            `;
         }
 
         // =====================================================================
-        // 2. 전역 상태 관리 & 구버전 모델 자동 마이그레이션
+        // 2. 앱 전역 상태 관리 & 구버전 모델 자동 마이그레이션
         // =====================================================================
-        const STATE_KEY = 'math_kids_dino100_v4';
+        const STATE_KEY = 'math_kids_state_v4';
         const API_KEY_STORAGE = 'math_kids_api_key';
         const MODEL_STORAGE = 'math_kids_gemini_model';
         const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
@@ -1593,7 +1770,7 @@
             fossilShards: 0,
             currentStreak: 0,
             bestStreak: 0,
-            dinoLevels: {},     // { dino_1: 1, dino_5: 3, ... }
+            dinoLevels: {},
             partnerDinoId: 'baby',
             medals: [],
             history: [],
@@ -1601,17 +1778,18 @@
             pencilOnlyMode: false
         };
 
-        let parentUnlockedInSession = false;
-        let currentParentLockAns = 56;
         let currentDinoTierFilter = 'all';
         let currentDinoFilter = 'all';
         let currentDinoOwnFilter = 'all';
         let currentDetailDino = null;
         let lastUnlockedDino = null;
+        let parentUnlockedInSession = false;
+        let currentParentLockAns = 0;
 
         function migrateDeprecatedModel() {
             const saved = safeStorage.get(MODEL_STORAGE);
-            if (!saved || saved === 'gemini-2.5-flash' || saved === 'gemini-2.5-flash-lite' || saved === 'gemini-2.0-flash') {
+            const deprecated = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+            if (!saved || deprecated.includes(saved)) {
                 safeStorage.set(MODEL_STORAGE, DEFAULT_MODEL);
             }
         }
@@ -1682,7 +1860,7 @@
             // 파트너 공룡 갱신
             const partner = getPartnerDino();
             const lv = partner.id === 'baby' ? '' : `Lv.${getDinoLevel(partner.id)}`;
-            const visual = renderDinoVisual(partner);
+            const visual = renderDinoVisual(partner, { isOwned: true, context: 'partner' });
             document.getElementById('headerPartnerSvg').innerHTML = visual;
             document.getElementById('headerPartnerName').textContent = lv ? `${partner.name} ${lv}` : partner.name;
             document.getElementById('practicePartnerSvg').innerHTML = visual;
@@ -2965,7 +3143,7 @@
                             </div>
                             ${dino.tier === 'legend' ? `<div class="text-[10px] font-extrabold text-amber-700 bg-amber-100/90 py-0.5 px-2 rounded-full inline-block">✨ 스페셜 일러스트</div>` : ''}
                         </div>
-                        <div class="w-40 h-32 mx-auto my-1 flex items-center justify-center">${renderDinoVisual(dino)}</div>
+                        <div class="w-40 h-32 mx-auto my-1 flex items-center justify-center">${renderDinoVisual(dino, { isOwned: true, context: 'unlock' })}</div>
                         <div>
                             <div class="font-jua text-2xl text-gray-800">${dino.name}</div>
                             <p class="text-xs font-bold text-gray-500 mt-1 line-clamp-3">${dino.desc}</p>
@@ -3047,7 +3225,7 @@
                                     <span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Lv.${lv}</span>
                                 </div>
                                 ${dino.tier === 'legend' ? `<div class="text-center mb-0.5"><span class="text-[9px] font-extrabold bg-gradient-to-r from-amber-200 to-yellow-100 text-amber-900 px-2 py-0.5 rounded-full border border-amber-300">✨ 스페셜 일러스트</span></div>` : ''}
-                                <div class="w-full h-24 flex items-center justify-center my-1">${renderDinoVisual(dino)}</div>
+                                <div class="w-full h-24 flex items-center justify-center my-1">${renderDinoVisual(dino, { isOwned: true, context: 'grid' })}</div>
                                 <div class="font-jua text-center text-sm text-gray-800 truncate">${dino.name}</div>
                             </div>
                             <div class="mt-1.5 flex items-center justify-between text-[10px] font-bold">
@@ -3067,7 +3245,7 @@
                                     <span class="px-1.5 py-0.5 rounded-full ${tStyle.badgeBg}">${tStyle.badge}</span>
                                     <span class="px-1.5 py-0.5 rounded-full bg-white text-stone-500 border border-stone-200">${elStyle.icon}${elStyle.label}</span>
                                 </div>
-                                <div class="dino-silhouette w-full h-24 flex items-center justify-center my-1 opacity-80">${renderDinoVisual(dino)}</div>
+                                <div class="dino-silhouette w-full h-24 flex items-center justify-center my-1">${renderDinoVisual(dino, { isOwned: false, context: 'grid' })}</div>
                                 <div class="font-jua text-center text-sm text-stone-400">???</div>
                             </div>
                             <div class="mt-1.5 text-center text-[10px] font-bold ${canFossil ? 'bg-amber-400 text-white' : 'bg-stone-200/80 text-stone-500'} py-1 rounded-xl">
@@ -3098,7 +3276,7 @@
             svgWrap.className = owned
                 ? 'w-44 h-36 mx-auto my-1 flex items-center justify-center'
                 : 'dino-silhouette w-44 h-36 mx-auto my-1 flex items-center justify-center';
-            svgWrap.innerHTML = renderDinoVisual(dino);
+            svgWrap.innerHTML = renderDinoVisual(dino, { isOwned: owned, context: 'detail' });
 
             document.getElementById('detailDinoName').textContent = owned ? dino.name : `??? (No.${String(dino.num).padStart(3,'0')})`;
             document.getElementById('detailSize').textContent = owned ? dino.size : '비밀';
@@ -3231,34 +3409,46 @@
             } else {
                 sel.value = 'custom'; customIn.value = model; customIn.classList.remove('hidden');
             }
-            checkLegendImagesStatus();
+            const toggleEl = document.getElementById('dexGifLiveToggle');
+            if (toggleEl) toggleEl.checked = getDexGifLive();
+            renderLegendStatusPanel();
         }
 
-        // 🖼️ 전설 공룡 10종 외부 PNG 이미지 연결 상태 실시간 체크
-        function checkLegendImagesStatus() {
+        // 🖼️ 전설 공룡 10종 GIF/PNG 연결 상태 대시보드 렌더링 (황금 액자 썸네일 미리보기 포함)
+        function renderLegendStatusPanel() {
             const grid = document.getElementById('legendStatusGrid');
             if (!grid) return;
-            const legends = DINOS.filter(d => d.tier === 'legend');
-            grid.innerHTML = legends.map(d => `
-                <div id="legStat-${d.num}" class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
-                    <span class="truncate mr-2 text-slate-700">#${d.num} ${d.name}</span>
-                    <span class="shrink-0 text-amber-600">확인 중...</span>
-                </div>
-            `).join('');
-
-            legends.forEach(d => {
-                const img = new Image();
-                img.onload = () => {
-                    const row = document.getElementById(`legStat-${d.num}`);
-                    if (row) row.querySelector('span:last-child').outerHTML = `<span class="shrink-0 text-emerald-600">✅ 이미지 적용됨</span>`;
-                };
-                img.onerror = () => {
-                    const row = document.getElementById(`legStat-${d.num}`);
-                    if (row) row.querySelector('span:last-child').outerHTML = `<span class="shrink-0 text-slate-500">🎨 기본 SVG 표시 중</span>`;
-                };
-                img.src = `${d.imagePath}?t=${Date.now()}`;
-            });
+            const legends = DINOS.filter(d => d.tier === 'legend' && d.legendKey);
+            grid.innerHTML = legends.map(d => {
+                const st = legendAssetStatus[d.legendKey];
+                let badgeHtml = `<span class="text-amber-600">확인 중...</span>`;
+                if (st && st.checked) {
+                    if (st.gif && st.png) badgeHtml = `<span class="text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200">🎬 GIF + 🖼️ PNG</span>`;
+                    else if (st.gif) badgeHtml = `<span class="text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-300">🎬 GIF 적용됨</span>`;
+                    else if (st.png) badgeHtml = `<span class="text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded-md border border-sky-200">🖼️ PNG 적용됨</span>`;
+                    else badgeHtml = `<span class="text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">🎨 기본 SVG</span>`;
+                }
+                return `
+                    <div class="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="w-11 h-11 shrink-0">${renderDinoVisual(d, { isOwned: true, context: 'detail' })}</div>
+                        <div class="min-w-0 flex-1">
+                            <div class="truncate text-slate-800 text-[11px] font-extrabold">#${d.num} ${d.name}</div>
+                            <div class="text-[10px] text-slate-400 font-mono">legend_${d.legendKey}</div>
+                            <div class="mt-0.5 text-[10px]">${badgeHtml}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
+
+        function checkLegendImagesStatus() {
+            const grid = document.getElementById('legendStatusGrid');
+            if (grid) {
+                grid.innerHTML = `<div class="col-span-full text-center py-4 text-amber-700 font-bold">🔄 10종 전설 GIF/PNG 파일 상태를 다시 확인하고 있어요...</div>`;
+            }
+            probeLegendAssets(true);
+        }
+
         function onModelSelectChange() {
             document.getElementById('customModelInput').classList.toggle('hidden', document.getElementById('modelSelect').value !== 'custom');
         }
@@ -3376,6 +3566,7 @@
             );
 
             loadState();
+            probeLegendAssets(false);
             initNumberSelector();
             generatePracticeProblem();
 
